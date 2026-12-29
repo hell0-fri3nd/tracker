@@ -1,0 +1,269 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "wallets",
+        "schemaName": "finances",
+        "x": 12,
+        "y": 1186
+      },
+      {
+        "name": "incomes",
+        "schemaName": "finances",
+        "x": 583.5068359375,
+        "y": 1227
+      },
+      {
+        "name": "budgets",
+        "schemaName": "finances",
+        "x": 12,
+        "y": 1616
+      },
+      {
+        "name": "allocations",
+        "schemaName": "finances",
+        "x": 1150.80615234375,
+        "y": 1248
+      },
+      {
+        "name": "categories",
+        "schemaName": "finances",
+        "x": 583.5068359375,
+        "y": 1700
+      },
+      {
+        "name": "deductions",
+        "schemaName": "finances",
+        "x": 1150.80615234375,
+        "y": 1582
+      },
+      {
+        "name": "additions",
+        "schemaName": "finances",
+        "x": 1734.59521484375,
+        "y": 1186
+      },
+      {
+        "name": "preferences",
+        "schemaName": "finances",
+        "x": 12,
+        "y": 12
+      },
+      {
+        "name": "audit_events",
+        "schemaName": "finances",
+        "x": 350.51025390625,
+        "y": 12
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "incomes",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "allocations",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "budget_id"
+        ],
+        "firstTableName": "allocations",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "budgets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "budget_id"
+        ],
+        "firstTableName": "categories",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "budgets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "deductions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "deductions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "budget_id"
+        ],
+        "firstTableName": "deductions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "budgets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "category_id"
+        ],
+        "firstTableName": "deductions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "categories",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "additions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "deduction_id"
+        ],
+        "firstTableName": "additions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "deductions",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "additions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "budget_id"
+        ],
+        "firstTableName": "additions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "budgets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "category_id"
+        ],
+        "firstTableName": "additions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "categories",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}
