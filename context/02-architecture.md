@@ -55,6 +55,8 @@ see [AGENTS.md](../AGENTS.md).
 | Client state | zustand, for UI state only |
 | Toasts | sonner |
 | Charts | Recharts, through the shadcn/ui chart component: the stack had nothing for the charts on `/insights` |
+| AI agent | LangChain (`langchain`, `createAgent`) for K.A.L.L.E.N, called only from the `chat` domain's `service.ts`: the stack had nothing for an agent that picks tools and proposes saves |
+| AI model | DeepInfra, through its OpenAI-compatible API with `@langchain/openai`. The model must read images |
 | Fonts | `next/font` |
 | Lint | ESLint with the Next.js presets |
 
