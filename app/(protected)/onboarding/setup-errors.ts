@@ -5,6 +5,7 @@ type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export const SETUP_FIELD_BY_STEP = {
   wallets: 'wallets',
   sahod: 'incomes',
+  'budget-wallets': 'budgetWallets',
   budgets: 'plan',
 } as const satisfies Record<OnboardingStep, string>;
 
@@ -13,6 +14,7 @@ const SHOWN_PATHS = [
   /^incomes\.\d\.(day|amount|walletId)$/,
   /^incomes\.\d\.deductions(\.\d+\.(name|amount))?$/,
   /^plan\.budgets(\.\d+\.(name|percent|amount))?$/,
+  /^budgetWallets(\.\d+\.walletId)?$/,
 ];
 
 type SetupErrors = {

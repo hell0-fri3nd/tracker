@@ -12,7 +12,12 @@ import type {
   SetupIncome,
   UpdateIncome,
 } from './incomes/schemas';
-import { incomeService, type PaydayLedger, type Writer } from './incomes/service';
+import {
+  incomeService,
+  type PaydayLedger,
+  type ReceivedShares,
+  type Writer,
+} from './incomes/service';
 import type { CutoffSummary, DailyPlan, LastCutoff } from './pay-periods/schemas';
 import { cutoffService } from './pay-periods/service';
 
@@ -85,6 +90,9 @@ export const readPaydayLedger = async (): Promise<PaydayLedger> => incomeService
 
 export const findCurrentIncomeId = async (client?: Writer): Promise<string | null> =>
   client ? incomeService.findCurrentIdWith(client) : incomeService.findCurrentId();
+
+export const findReceivedShares = async (client: Writer): Promise<ReceivedShares | null> =>
+  incomeService.findReceivedShares(client);
 
 export const deleteIncomeData = async (client: Writer): Promise<void> =>
   incomeService.removeAll(client);

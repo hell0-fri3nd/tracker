@@ -48,6 +48,11 @@ type TaxRow = { id: string; incomeId: string; name: string; amount: string };
 
 type SavedShare = { id: string; incomeId: string; budget: BudgetKey; amount: string };
 
+export type ReceivedShares = {
+  walletId: string;
+  shares: { budgetId: BudgetKey; amount: string }[];
+};
+
 type PaydayRows = { incomes: PaydayRow[]; taxes: TaxRow[]; shares: SavedShare[] };
 
 export type PaydayLedger = {
@@ -769,6 +774,23 @@ export const incomeService = {
       .orderBy([(row) => row.receivedOn.asc(), (row) => row.id.asc()])
       .first();
     return first?.id ?? null;
+  },
+
+  findReceivedShares: async (client: Writer): Promise<ReceivedShares | null> => {
+    const userId = await requireUser();
+    const income = await client.orm.finances.Income.where({ userId })
+      .where((row) => row.receivedOn.lte(getToday()))
+      .select('id', 'walletId')
+      .orderBy([(row) => row.receivedOn.desc(), (row) => row.id.desc()])
+      .first();
+    if (!income) return null;
+    const rows = await client.orm.finances.Allocation.where({ userId, incomeId: income.id })
+      .select('budget', 'amount')
+      .all();
+    return {
+      walletId: income.walletId,
+      shares: rows.map(({ budget, amount }) => ({ budgetId: budget, amount })),
+    };
   },
 
   removeAll: async (client: Writer): Promise<void> => {

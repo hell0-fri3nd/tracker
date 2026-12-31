@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import type { WalletIconName } from '@/lib/icon-names';
 
-export const ONBOARDING_STEPS = ['wallets', 'sahod', 'budgets'] as const;
+export const ONBOARDING_STEPS = ['wallets', 'sahod', 'budget-wallets', 'budgets'] as const;
 
 export type SetupWalletDraft = {
   key: string;
@@ -37,6 +37,7 @@ type OnboardingDraft = {
   hasSecond: boolean;
   splitMode: SetupSplitMode;
   budgets: SetupBudgetDraft[];
+  budgetWallets: Record<string, string>;
 };
 
 type OnboardingStore = OnboardingDraft & {
@@ -97,6 +98,7 @@ const INITIAL_DRAFT: OnboardingDraft = {
   hasSecond: true,
   splitMode: 'percent',
   budgets: DEFAULT_SETUP_BUDGETS,
+  budgetWallets: {},
 };
 
 export const useOnboardingStore = create<OnboardingStore>()((set) => ({

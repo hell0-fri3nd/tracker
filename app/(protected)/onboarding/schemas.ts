@@ -9,6 +9,7 @@ import {
 import { setupWalletsSchema } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import {
   BUDGET_KEYS,
+  budgetKeySchema,
   setupPlanSchema,
 } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 
@@ -26,6 +27,10 @@ export const setupSchema = z.object({
   wallets: setupWalletsSchema,
   incomes: setupIncomesSchema,
   plan: fixedPlanSchema,
+  budgetWallets: z
+    .array(z.object({ budgetId: budgetKeySchema, walletId: z.string().min(1).max(40) }))
+    .max(BUDGET_KEYS.length)
+    .default([]),
   categories: z
     .array(createCategorySchema)
     .max(50, 'Use 50 categories or fewer')

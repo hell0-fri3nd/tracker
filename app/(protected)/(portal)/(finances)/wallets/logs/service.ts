@@ -25,7 +25,7 @@ import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
 import { db } from '@/prisma/db';
 
-import { walletService } from '../accounts/service';
+import { walletService, type Writer } from '../accounts/service';
 import { toDatedOn } from '../lib/dated-on';
 import {
   type CreateExpense,
@@ -275,6 +275,48 @@ const insertExpense = async (
   });
 };
 
+export type SetupMove = { fromWalletId: string; toWalletId: string; amount: string; name: string };
+
+const saveSetupMoves = async (moves: SetupMove[], client: Writer): Promise<void> => {
+  const userId = await requireUser();
+  const audit = await openAudit();
+  for (const move of moves) {
+    const out = await client.orm.finances.Transaction.select('id').create({
+      userId,
+      createdBy: userId,
+      type: TYPE_BY_KIND.transfer,
+      walletId: move.fromWalletId,
+      budget: null,
+      budgetId: null,
+      name: move.name,
+      description: null,
+      amount: negate(move.amount),
+    });
+    await client.orm.finances.Transaction.select('id').create({
+      userId,
+      createdBy: userId,
+      type: TYPE_BY_KIND.transfer,
+      walletId: move.toWalletId,
+      budget: null,
+      budgetId: null,
+      name: move.name,
+      description: null,
+      amount: move.amount,
+    });
+    await audit(
+      {
+        action: 'transaction.transfer',
+        description: 'Moved a budget share to its wallet during setup',
+        category: 'created',
+        targetType: 'transactions',
+        targetId: out.id,
+        targetLabel: move.name,
+      },
+      client,
+    );
+  }
+};
+
 const saveTransfer = async (
   userId: string,
   input: Pick<CreateTransfer, 'fromWalletId' | 'toWalletId' | 'amount'> & {
@@ -367,6 +409,9 @@ const findExpense = async (userId: string, id: string): Promise<DeductionRow> =>
 };
 
 export const logService = {
+  saveSetupMoves,
+
+
   readRows: readLogRows,
 
   list: async (filters: LogQuery = {}): Promise<LogEntry[]> => {
