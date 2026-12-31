@@ -28,13 +28,18 @@ const CustomDeleteAccount = ({ summary }: CustomDeleteAccountProps) => {
       if (!result.ok) {
         toast.error('Your account was not deleted', {
           id: ACTION_ERROR_TOAST,
-          description: 'Try again. If it keeps failing, sign out and back in.',
+          description: result.error,
           duration: Infinity,
         });
         return;
       }
       toast.dismiss(ACTION_ERROR_TOAST);
+      setIsOpen(false);
+      toast.success('Account deleted', {
+        description: 'All your data was removed and you are signed out.',
+      });
       router.replace(ROUTES.signIn);
+      router.refresh();
     });
 
   return (

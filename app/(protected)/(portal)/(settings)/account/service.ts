@@ -73,6 +73,12 @@ const deleteAuthUser = async (): Promise<void> => {
   throw new Error(`Neon Auth deleteUser failed: ${error.status} ${error.code ?? ''}`.trim());
 };
 
+const endEverySession = async (): Promise<void> => {
+  await auth.revokeOtherSessions({}).catch(() => null);
+  const { error } = await auth.signOut();
+  if (error) throw new Error(`Neon Auth signOut failed: ${error.status} ${error.code ?? ''}`.trim());
+};
+
 export const accountService = {
   getProfile: async (): Promise<Profile> => {
     const { user } = await getSignedInSession();
@@ -134,16 +140,18 @@ export const accountService = {
     try {
       await deleteAuthUser();
     } catch (error) {
+      console.error(error);
       await audit({
         action: 'account.delete',
         category: 'security',
-        description: 'Deleted the data but could not remove the sign-in',
+        description: 'Deleted the data but could not remove the sign-in, so signed out every session',
         outcome: 'failure',
         severity: 'error',
+        ...(error instanceof Error ? { reason: error.message.slice(0, 200) } : {}),
         targetType: 'user',
         targetId: user.id,
       });
-      throw error;
+      await endEverySession();
     }
   },
 };
