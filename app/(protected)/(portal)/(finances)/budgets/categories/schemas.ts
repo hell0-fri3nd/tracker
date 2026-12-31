@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+import { blankToNull, nameSchema } from '@/lib/form';
+import { iconNameSchema } from '@/lib/icon-names';
+import { amountSchema, amountTextSchema, moneySchema } from '@/lib/money';
+
+export const categoryKindSchema = z.enum(['regular', 'bill', 'debt', 'goal'], 'Choose a category type');
+
+export type CategoryKind = z.infer<typeof categoryKindSchema>;
+
+export const categorySchema = z.object({
+  id: z.uuid(),
+  budgetId: z.uuid(),
+  name: nameSchema,
+  icon: iconNameSchema,
+  kind: categoryKindSchema,
+  amount: amountSchema.nullable(),
+  totalAmount: amountSchema.nullable(),
+});
+
+export type Category = z.infer<typeof categorySchema>;
+
+const inputSchema = z.object({
+  budgetId: z.string().min(1, 'Choose a budget').max(40),
+  name: nameSchema,
+  icon: iconNameSchema,
+  kind: categoryKindSchema,
+  amount: blankToNull(moneySchema),
+  totalAmount: blankToNull(amountTextSchema),
+});
+
+type CategoryInput = z.infer<typeof inputSchema>;
+
+const checkTotal = <T extends CategoryInput>(input: T, ctx: z.RefinementCtx): T => {
+  if (input.kind === 'bill' && input.amount === null) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Enter the bill amount' });
+    return z.NEVER;
+  }
+  if (input.kind === 'regular' || input.kind === 'bill') return { ...input, totalAmount: null };
+
+  const total = moneySchema.safeParse(input.totalAmount ?? '');
+  if (total.success) return { ...input, totalAmount: total.data };
+  ctx.addIssue({ code: 'custom', path: ['totalAmount'], message: total.error.issues[0].message });
+  return z.NEVER;
+};
+
+export const createCategorySchema = inputSchema.transform(checkTotal);
+
+export type CreateCategory = z.infer<typeof createCategorySchema>;
+
+export const updateCategorySchema = inputSchema
+  .extend({ id: z.uuid() })
+  .transform(checkTotal);
+
+export type UpdateCategory = z.infer<typeof updateCategorySchema>;
