@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import { createNeonAuth } from '@neon/auth/next/server';
 
 import { env } from '@/lib/env';
@@ -10,10 +12,10 @@ export const auth = createNeonAuth({
   cookies: { secret: env.NEON_AUTH_COOKIE_SECRET },
 });
 
-export const getSessionUser = async () => {
+export const getSessionUser = cache(async () => {
   const { data: session } = await auth.getSession();
   return session?.user ?? null;
-};
+});
 
 export const requireUser = async (): Promise<string> => {
   const user = await getSessionUser();
