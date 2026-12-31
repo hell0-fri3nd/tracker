@@ -12,7 +12,7 @@ type CustomWhereItWentProps = {
 
 const CustomWhereItWent = ({ details }: CustomWhereItWentProps) => (
   <Collapsible defaultOpen className="flex min-w-0 flex-col">
-    <CollapsibleTrigger className="group/toggle flex min-h-12 w-fit cursor-pointer items-center gap-1.5 rounded-lg text-base font-medium">
+    <CollapsibleTrigger className="group/toggle flex min-h-12 w-fit cursor-pointer items-center gap-1.5 rounded-lg text-base font-medium active:bg-muted">
       Where it went
       <ChevronDown
         aria-hidden="true"

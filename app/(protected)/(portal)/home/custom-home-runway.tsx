@@ -43,10 +43,10 @@ const CustomHomeRunway = ({
       <div className="relative h-44 md:h-48">
         <div
           style={{ left: `${todayX}%`, transform: `translateX(-${todayX}%)` }}
-          className={isFlagOnRight ? 'absolute top-0 w-max text-right' : 'absolute top-0 w-max'}
+          className={isFlagOnRight ? 'absolute top-0 w-max max-w-full text-right' : 'absolute top-0 w-max max-w-full'}
         >
           <p className={isOver ? 'text-warning max-md:text-warning-bright' : undefined}>
-            <span className="text-total font-semibold tracking-tight tabular-nums md:text-display">
+            <span className="text-total font-semibold tracking-tight tabular-nums wrap-anywhere md:text-display">
               {value}
             </span>
           </p>

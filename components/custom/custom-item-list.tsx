@@ -25,8 +25,8 @@ const CustomItemList = ({ title, status, addButton, note, empty, children }: Cus
       </div>
       {note}
       {children ? (
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card">
-          <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="flex min-h-0 flex-col overflow-clip rounded-2xl bg-card lg:overflow-hidden">
+          <div className="min-h-0 lg:overflow-y-auto lg:overscroll-contain">{children}</div>
         </div>
       ) : (
         empty

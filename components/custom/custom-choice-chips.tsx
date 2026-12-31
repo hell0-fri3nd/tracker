@@ -37,7 +37,7 @@ const CustomChoiceChips = <Value extends string>({
         <label
           key={option.value}
           className={cn(
-            'group/pick relative flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-input px-3.5 text-base font-medium transition-colors hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none',
+            'group/pick relative flex min-h-12 cursor-pointer touch-manipulation items-center gap-2 rounded-xl border border-input px-3.5 text-base font-medium transition-colors hover:bg-muted active:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none',
             PICKED_CLASSES,
           )}
         >

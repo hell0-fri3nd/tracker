@@ -37,7 +37,7 @@ const CustomDialog = ({
   isFullScreenOnPhone = false,
   initialFocusId,
 }: CustomDialogProps) => {
-  const keyboardInset = useKeyboardInset();
+  const keyboardInset = useKeyboardInset(open);
   const popupRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -77,7 +77,7 @@ const CustomDialog = ({
           </DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </div>
-        <div className="min-h-0 flex-1 scroll-pb-28 overflow-y-auto px-4 pt-1 pb-6 md:px-6">{children}</div>
+        <div className="min-h-0 flex-1 scroll-pb-28 overflow-y-auto px-4 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-6">{children}</div>
         <Tooltip>
           <TooltipTrigger
             render={

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 const subscribe = (onChange: () => void) => {
   const viewport = window.visualViewport;
@@ -11,13 +11,17 @@ const subscribe = (onChange: () => void) => {
   };
 };
 
+const subscribeNever = () => () => {};
+
 const getInset = (): number => {
   const viewport = window.visualViewport;
   if (!viewport || viewport.scale !== 1) return 0;
   return Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
 };
 
-const getServerInset = (): number => 0;
+const getNoInset = (): number => 0;
 
-export const useKeyboardInset = (): number =>
-  useSyncExternalStore(subscribe, getInset, getServerInset);
+export const useKeyboardInset = (isActive: boolean): number => {
+  const getSnapshot = useCallback(() => (isActive ? getInset() : 0), [isActive]);
+  return useSyncExternalStore(isActive ? subscribe : subscribeNever, getSnapshot, getNoInset);
+};

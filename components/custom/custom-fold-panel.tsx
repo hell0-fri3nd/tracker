@@ -11,7 +11,7 @@ type CustomFoldPanelProps = {
 const CustomFoldPanel = ({ children, className }: CustomFoldPanelProps) => (
   <CollapsibleContent
     className={cn(
-      'h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-ending-style:ease-in data-starting-style:h-0 motion-reduce:transition-none',
+      'transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:ease-in data-starting-style:opacity-0 motion-reduce:transition-none',
       className,
     )}
   >

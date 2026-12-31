@@ -59,15 +59,22 @@ const renderDebt = (debt: CategoryUsage, budgets: BudgetUsage[]) => {
   );
 };
 
+const getDebts = (budgets: BudgetUsage[]): CategoryUsage[] =>
+  budgets.flatMap(({ categories }) => categories).filter(({ kind }) => kind === 'debt');
+
 const DebtsPage = async () => {
-  const [{ cutoff, budgets }, options] = await Promise.all([
-    getCurrentCutoff(),
+  const current = getCurrentCutoff();
+  const [{ cutoff, budgets }, options, logs] = await Promise.all([
+    current,
     loadExpenseOptions(),
+    current
+      .then(({ budgets: all }) => listLogs({ categoryIds: getDebts(all).map(({ id }) => id) }))
+      .catch(() => null),
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
 
-  const debts = budgets.flatMap(({ categories }) => categories).filter(({ kind }) => kind === 'debt');
+  const debts = getDebts(budgets);
   const open = debts.filter((debt) => !isPaidOff(debt));
   const paidOff = debts.filter(isPaidOff);
   const lead = getDebtLead(
@@ -79,7 +86,6 @@ const DebtsPage = async () => {
     },
     budget.name,
   );
-  const logs = await listLogs({ categoryIds: debts.map(({ id }) => id) }).catch(() => null);
   const history = logs?.filter(({ datedOn }) => datedOn >= cutoff.start);
 
   const addButton = (

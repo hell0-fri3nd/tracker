@@ -39,7 +39,7 @@ const CustomWalletPicker = ({
       {wallets.map((wallet) => (
         <label
           key={wallet.id}
-          className="group/tile flex min-h-14 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-input px-3 py-2 text-base font-medium transition-colors hover:bg-muted has-checked:border-foreground has-checked:font-semibold has-checked:ring-1 has-checked:ring-foreground has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none"
+          className="group/tile flex min-h-14 min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-xl border border-input px-3 py-2 text-base font-medium transition-colors hover:bg-muted active:bg-muted has-checked:border-foreground has-checked:font-semibold has-checked:ring-1 has-checked:ring-foreground has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none"
         >
           <input
             type="radio"

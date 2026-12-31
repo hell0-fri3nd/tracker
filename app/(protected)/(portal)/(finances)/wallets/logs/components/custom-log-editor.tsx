@@ -56,7 +56,7 @@ const CustomLogEditor = ({ log, options, isOpen, onClose, onSaved }: CustomLogEd
       <div className="flex min-h-full flex-col gap-6">
         {isTransfer ? (
           <div className="flex flex-col gap-2">
-            <p className="text-display font-medium tabular-nums">{formatPeso(log.amount)}</p>
+            <p className="text-total font-medium tabular-nums wrap-anywhere md:text-display">{formatPeso(log.amount)}</p>
             <p className="text-base text-muted-foreground">
               Transferred from {log.walletName} to {log.toWalletName} on {formatLongDay(log.datedOn)}.
             </p>

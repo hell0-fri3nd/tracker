@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 
 import { ThemeProvider } from 'next-themes';
@@ -20,6 +20,16 @@ export const metadata: Metadata = {
   description: 'Know what is safe to spend before your next payday.',
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f1f1f2' },
+    { media: '(prefers-color-scheme: dark)', color: '#161618' },
+  ],
+};
+
 const RootLayout = ({ children }: LayoutProps<'/'>) => (
   <html
     lang="en"
@@ -29,7 +39,10 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => (
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
     </head>
-    <body className="flex min-h-full flex-col max-md:has-[[data-bottom-nav]]:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+    <body
+      suppressHydrationWarning
+      className="flex min-h-full flex-col max-md:has-[[data-bottom-nav]]:pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+    >
       <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
         <TooltipProvider>{children}</TooltipProvider>
         <CustomSiteFooter />

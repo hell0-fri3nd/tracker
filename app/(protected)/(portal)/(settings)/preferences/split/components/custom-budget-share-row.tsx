@@ -45,8 +45,8 @@ const CustomBudgetShareRow = ({
           className="pointer-events-none absolute -inset-x-2 -inset-y-1 rounded-xl bg-muted animate-out fade-out fill-mode-forwards duration-200 motion-reduce:hidden"
         />
       )}
-      <div className="relative grid grid-cols-[minmax(0,1fr)_5.5rem_8rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_9rem]">
-        <span className="flex min-w-0 items-center gap-3 text-base font-medium">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_5.5rem_8rem] items-center gap-2 max-sm:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_6rem_9rem]">
+        <span className="flex min-w-0 items-center gap-3 text-base font-medium max-sm:col-span-2">
           <span aria-hidden="true" className="hidden size-6 shrink-0 items-center justify-center sm:flex">
             {icon}
           </span>

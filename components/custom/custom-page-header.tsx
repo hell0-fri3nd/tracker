@@ -22,7 +22,7 @@ const CustomPageHeader = ({
     {backHref ? (
       <Link
         href={backHref}
-        className="-ml-1.5 flex min-h-12 w-fit items-center gap-1 rounded-lg pr-2 text-base hover:bg-muted"
+        className="-ml-1.5 flex min-h-12 w-fit items-center gap-1 rounded-lg pr-2 text-base hover:bg-muted active:bg-muted"
       >
         <ChevronLeft className="size-6 shrink-0" />
         {backLabel}

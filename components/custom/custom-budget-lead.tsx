@@ -81,7 +81,7 @@ const CustomBudgetLead = ({
               className={
                 isLarge
                   ? 'text-total font-semibold tracking-tight whitespace-nowrap tabular-nums'
-                  : 'text-display font-semibold tracking-tight whitespace-nowrap tabular-nums'
+                  : 'text-total font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-display'
               }
             >
               {value}
@@ -98,7 +98,7 @@ const CustomBudgetLead = ({
         <CustomMoneyFill
           percent={percent}
           isOver={isOver}
-          className="h-3 [&>span]:transition-[width] [&>span]:duration-240 [&>span]:ease-out motion-reduce:[&>span]:transition-none"
+          className="h-3"
         />
       )}
       {action}

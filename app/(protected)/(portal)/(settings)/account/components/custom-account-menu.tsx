@@ -59,7 +59,7 @@ const CustomAccountMenu = ({ profile }: CustomAccountMenuProps) => {
       <DropdownMenuTrigger
         aria-label={isInSettings ? 'Account menu, in Settings' : 'Account menu'}
         className={cn(
-          'flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-input bg-card transition-colors hover:bg-muted aria-expanded:bg-muted motion-reduce:transition-none',
+          'flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-input bg-card transition-colors hover:bg-muted active:bg-muted aria-expanded:bg-muted motion-reduce:transition-none',
           isInSettings && 'border-foreground ring-1 ring-foreground ring-inset',
         )}
       >

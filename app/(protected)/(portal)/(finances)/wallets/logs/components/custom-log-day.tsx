@@ -22,7 +22,7 @@ const CustomLogDay = ({ day, isOpen, onOpenChange, children }: CustomLogDayProps
     className="border-t p-2 first:border-t-0"
   >
     <h3>
-      <CollapsibleTrigger className="group/day grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_1.5rem] items-center gap-x-4 rounded-xl px-3 py-2 md:px-4 text-left transition-colors hover:bg-muted focus-visible:-outline-offset-2 motion-reduce:transition-none @xl:grid-cols-[11.5rem_minmax(0,1fr)_auto_1.5rem]">
+      <CollapsibleTrigger className="group/day grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_1.5rem] items-center gap-x-4 rounded-xl px-3 py-2 md:px-4 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:-outline-offset-2 motion-reduce:transition-none @xl:grid-cols-[11.5rem_minmax(0,1fr)_auto_1.5rem]">
         <span className="flex flex-wrap items-baseline gap-x-2 *:whitespace-nowrap">
           <span className="text-base font-medium">{day.label}</span>
           <span className="text-sm text-muted-foreground tabular-nums">{day.shortDate}</span>
@@ -48,7 +48,7 @@ const CustomLogDay = ({ day, isOpen, onOpenChange, children }: CustomLogDayProps
         />
       </CollapsibleTrigger>
     </h3>
-    <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-ending-style:ease-in data-starting-style:h-0 motion-reduce:transition-none">
+    <CollapsibleContent className="transition-opacity duration-200 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none">
       <ul className="flex flex-col gap-2 pt-2 pb-1 @3xl:grid @3xl:grid-cols-2 @3xl:gap-x-4 @3xl:*:only:col-span-2">{children}</ul>
     </CollapsibleContent>
   </Collapsible>

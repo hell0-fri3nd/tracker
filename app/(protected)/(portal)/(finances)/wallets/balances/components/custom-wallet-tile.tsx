@@ -47,12 +47,12 @@ const CustomWalletTile = ({ wallet, size, isPicked, style, onToggle }: CustomWal
         aria-pressed={isPicked}
         aria-label={getLabel(wallet, isPicked)}
         className={cn(
-          'relative flex min-w-0 flex-1 cursor-pointer overflow-hidden rounded-xl text-left transition-[box-shadow,background-color] duration-200 ease-out hover:bg-muted focus-visible:outline-offset-2 motion-reduce:transition-none',
+          'relative flex min-w-0 flex-1 cursor-pointer overflow-hidden rounded-xl text-left transition-[box-shadow,background-color] duration-200 ease-out hover:bg-muted active:bg-muted focus-visible:outline-offset-2 motion-reduce:transition-none',
           size === 'small' ? 'border border-input' : 'bg-card',
           isPicked && 'ring-2 ring-foreground ring-inset',
           isStacked
-            ? 'flex-col items-start justify-between gap-1 py-3 pr-14 pl-4'
-            : cn('items-center gap-3 pr-14 pl-4', isSmall ? 'py-3' : 'py-2'),
+            ? 'flex-col items-start justify-between gap-1 py-3 pr-12 pl-4'
+            : cn('items-center gap-3 pr-12 pl-4', isSmall ? 'py-3' : 'py-2'),
         )}
         onClick={() => onToggle(wallet.id)}
       >

@@ -34,7 +34,7 @@ const CustomWeekChart = ({ days, today, selected, onSelect }: CustomWeekChartPro
               aria-expanded={isSelected}
               aria-label={`${day}, ${formatDay(date)}, ${isLogged ? formatPeso(amount) : 'not logged'}`}
               className={cn(
-                'flex w-full cursor-pointer flex-col items-center rounded-xl py-2 transition-colors hover:bg-muted/50 motion-reduce:transition-none',
+                'flex w-full cursor-pointer flex-col items-center rounded-xl py-2 transition-colors hover:bg-muted/50 active:bg-muted motion-reduce:transition-none',
                 isSelected && 'bg-muted',
               )}
               onClick={() => onSelect(date)}
@@ -42,7 +42,12 @@ const CustomWeekChart = ({ days, today, selected, onSelect }: CustomWeekChartPro
               <span className="flex h-28 w-full flex-col items-center justify-end pt-6 @4xl:h-32">
                 {isLogged ? (
                   <CustomChartBar kind="spent" percent={percentOf(amount, highest)}>
-                    <span className={isToday ? 'font-semibold' : undefined}>
+                    <span
+                      className={cn(
+                        isToday && 'font-semibold',
+                        !isToday && !isSelected && 'hidden @xl:inline',
+                      )}
+                    >
                       {formatPeso(amount)}
                     </span>
                   </CustomChartBar>

@@ -5,6 +5,7 @@ import CustomSavedKallenChat from '@/app/(protected)/(portal)/(ai-assistant)/cha
 import { SAVE_ACTIONS } from '@/app/(protected)/(portal)/(ai-assistant)/chat/lib/save-actions';
 import CustomNewCategory from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-category';
 import CustomAddExpense from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-add-expense';
+import CustomAddExpenseLoading from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-add-expense-loading';
 import CustomSignedIn from '@/app/(protected)/(portal)/(settings)/account/components/custom-signed-in';
 import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import CustomAppHeader from '@/components/custom/custom-app-header';
@@ -62,7 +63,7 @@ const PortalLayout = ({ children }: PortalLayoutProps) => {
         <CustomSavedAssistantPanel>{chat}</CustomSavedAssistantPanel>
       </Suspense>
       <CustomBottomNav />
-      <Suspense>
+      <Suspense fallback={<CustomAddExpenseLoading />}>
         <CustomAddExpense newCategory={<CustomNewCategory budgets={listBudgets()} />} />
       </Suspense>
     </div>

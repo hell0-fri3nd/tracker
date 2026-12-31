@@ -33,7 +33,7 @@ const CustomBudgetPage = ({
         <CustomHeaderSlot>
           <p
             className={cn(
-              'text-base font-medium whitespace-nowrap tabular-nums lg:hidden',
+              'truncate text-sm font-medium tabular-nums lg:hidden',
               isOver && 'text-warning',
             )}
           >

@@ -139,11 +139,23 @@
   }
   html {
     scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
+    -webkit-tap-highlight-color: transparent;
     @apply scroll-pb-28 font-sans md:scroll-pb-0 scroll-pt-22;
+  }
+
+  a,
+  button,
+  label,
+  summary,
+  [role='button'] {
+    touch-action: manipulation;
   }
 
   .bg-surface-dark {
     --ring: var(--brand-bright);
+    scrollbar-color: color-mix(in srgb, var(--surface-dark-muted) 40%, transparent) transparent;
   }
 
   .dark :is(.bg-brand, .bg-brand-bright) {

@@ -28,7 +28,7 @@ const CustomAmountInput = ({
       {label}
     </label>
     <div className="flex items-center gap-2 border-b-2 border-input pb-2 transition-colors focus-within:border-primary has-aria-invalid:border-destructive motion-reduce:transition-none">
-      <span aria-hidden="true" className="text-display font-medium text-muted-foreground">
+      <span aria-hidden="true" className="text-total font-medium text-muted-foreground sm:text-display">
         ₱
       </span>
       <input
@@ -42,7 +42,7 @@ const CustomAmountInput = ({
         placeholder="0"
         aria-invalid={Boolean(error)}
         aria-describedby={getDescribedBy(id, error, hint)}
-        className="h-16 w-full min-w-0 bg-transparent text-display font-medium tabular-nums caret-brand outline-none placeholder:text-muted-foreground"
+        className="h-14 w-full min-w-0 bg-transparent text-total font-medium sm:h-16 sm:text-display tabular-nums caret-brand outline-none placeholder:text-muted-foreground"
         onChange={(event) => handleAmountChange(event, value, onChange)}
         onBlur={() => handleAmountBlur(value, onChange)}
       />

@@ -35,7 +35,7 @@ const CustomIconPicker = ({
         <label
           key={name}
           className={cn(
-            'group/pick relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-input transition-colors hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none',
+            'group/pick relative flex min-h-12 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-input transition-colors hover:bg-muted active:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none',
             PICKED_CLASSES,
           )}
         >

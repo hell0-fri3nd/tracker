@@ -39,12 +39,12 @@ const CustomItemRow = ({
     <button
       type="button"
       aria-label={openLabel}
-      className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-4 text-left transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 motion-reduce:transition-none"
+      className="flex min-h-14 min-w-0 flex-1 cursor-pointer touch-manipulation items-center gap-3 py-2 pl-4 text-left transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none"
       onClick={onOpen}
     >
       {leading}
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex min-w-0 items-baseline justify-between gap-x-3 text-base">
+        <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-base">
           <span className="flex min-w-0 items-baseline gap-2">
             <span
               title={name}
@@ -60,7 +60,7 @@ const CustomItemRow = ({
           </span>
           <span
             className={cn(
-              'flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums',
+              'flex max-w-full items-center gap-1.5 tabular-nums',
               isOver && 'font-medium text-warning',
             )}
           >

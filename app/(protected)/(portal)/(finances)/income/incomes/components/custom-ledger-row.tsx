@@ -51,7 +51,7 @@ const CustomLedgerRow = ({ payday, budgets, isPicked, onPick }: CustomLedgerRowP
           {payday.isUpcoming ? null : (
             <span className="flex min-w-0 items-center gap-3">
               <span className="truncate text-sm text-muted-foreground">into {payday.walletName}</span>
-              <CustomSplitStrip parts={parts} rest={rest} className="w-16 shrink-0" />
+              <CustomSplitStrip parts={parts} rest={rest} className="hidden w-16 shrink-0 @sm:block" />
             </span>
           )}
         </span>

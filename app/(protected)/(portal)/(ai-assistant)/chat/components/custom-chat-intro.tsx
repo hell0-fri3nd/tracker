@@ -83,7 +83,7 @@ const CustomChatIntro = ({
     <div className={cn('flex flex-col gap-6 pt-2', hasWordmark && 'gap-8 md:pt-8')}>
       <div className="flex flex-col gap-4">
         {hasWordmark ? (
-          <h2 className="text-display font-semibold tracking-tight select-none">
+          <h2 className="text-5xl font-semibold tracking-tight select-none sm:text-display">
             <span className="sr-only">K.A.L.L.E.N</span>
             <span aria-hidden="true">
               {NAME_LETTERS.map(({ id, letter }) => (

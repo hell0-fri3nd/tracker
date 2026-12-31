@@ -45,7 +45,7 @@ const CustomWalletMap = ({ wallets, pickedId }: CustomWalletMapProps) => {
           className={cn(
             'flex min-h-0 gap-1',
             others.length > 0
-              ? 'h-56 @4xl/page:h-auto @4xl/page:min-h-40 @4xl/page:flex-1'
+              ? 'h-auto flex-col @md/page:h-56 @md/page:flex-row @4xl/page:h-auto @4xl/page:min-h-40 @4xl/page:flex-1'
               : 'h-40',
           )}
         >
@@ -59,7 +59,7 @@ const CustomWalletMap = ({ wallets, pickedId }: CustomWalletMapProps) => {
           {others.length > 0 ? (
             <li
               style={{ flexGrow: getGrow(others) }}
-              className="flex min-w-36 basis-0 @4xl/page:min-w-40"
+              className="flex min-w-0 basis-0 @md/page:min-w-36 @4xl/page:min-w-40"
             >
               <ul aria-label="More wallets" className="flex min-w-0 flex-1 flex-col gap-1">
                 {others.map((wallet) => (

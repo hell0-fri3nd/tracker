@@ -15,7 +15,7 @@ type CustomFoldProps = {
 
 const CustomFold = ({ title, note, trailing, children }: CustomFoldProps) => (
   <Collapsible className="overflow-hidden rounded-2xl bg-card">
-    <CollapsibleTrigger className="group/fold flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-2 text-left text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 motion-reduce:transition-none">
+    <CollapsibleTrigger className="group/fold flex min-h-12 w-full cursor-pointer touch-manipulation items-center gap-3 rounded-2xl px-4 py-2 text-left text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none">
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
         <span className="font-medium">{title}</span>
         {note ? <span className="text-sm text-muted-foreground wrap-anywhere">{note}</span> : null}

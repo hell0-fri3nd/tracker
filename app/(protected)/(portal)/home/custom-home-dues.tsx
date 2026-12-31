@@ -33,7 +33,7 @@ const CustomHomeDues = async () => {
 
   return (
     <Collapsible className="overflow-hidden rounded-2xl bg-card">
-      <CollapsibleTrigger className="group/row flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 motion-reduce:transition-none">
+      <CollapsibleTrigger className="group/row flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-base transition-colors hover:bg-muted/50 active:bg-muted focus-visible:-outline-offset-2 motion-reduce:transition-none">
         <span className="min-w-0 flex-1 font-medium tabular-nums">
           {getDuesText(dues, leftToPay)}
         </span>

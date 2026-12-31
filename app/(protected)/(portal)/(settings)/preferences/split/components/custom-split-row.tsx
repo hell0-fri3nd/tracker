@@ -29,7 +29,7 @@ const CustomSplitRow = ({
       aria-label={`Edit ${name}, ${percent}, ${pesos ?? 'no payday to compute from'}`}
       onClick={onClick}
       className={cn(
-        'group/split grid min-h-12 w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_4rem_6.5rem_auto] items-center gap-3 px-4 text-left text-base tabular-nums transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none',
+        'group/split grid min-h-12 w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 px-4 sm:grid-cols-[auto_minmax(0,1fr)_4rem_6.5rem_auto] sm:gap-3 text-left text-base tabular-nums transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none',
         isZero && 'text-muted-foreground',
       )}
     >
@@ -44,7 +44,7 @@ const CustomSplitRow = ({
       </span>
       <ChevronRight
         aria-hidden="true"
-        className="size-5 text-muted-foreground transition-transform duration-200 ease-out group-hover/split:translate-x-0.5 motion-reduce:transition-none"
+        className="size-5 text-muted-foreground transition-transform max-sm:hidden duration-200 ease-out group-hover/split:translate-x-0.5 motion-reduce:transition-none"
       />
     </button>
   </li>

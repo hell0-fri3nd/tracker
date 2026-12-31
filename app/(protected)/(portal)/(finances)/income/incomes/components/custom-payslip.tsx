@@ -36,7 +36,7 @@ const CustomPayslip = ({ payday, budgets }: CustomPayslipProps) => {
         </dl>
         {hasDeductions ? (
           <Collapsible>
-            <CollapsibleTrigger className="group/deductions -mx-2 flex min-h-12 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-4 rounded-lg px-2 text-left text-base transition-colors hover:bg-muted motion-reduce:transition-none">
+            <CollapsibleTrigger className="group/deductions -mx-2 flex min-h-12 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-4 rounded-lg px-2 text-left text-base transition-colors hover:bg-muted active:bg-muted motion-reduce:transition-none">
               <span className="flex items-center gap-1">
                 Deductions
                 <ChevronDown

@@ -52,7 +52,14 @@ const CustomNavLinkItem = ({
     )}
   >
     {variant === 'bar' ? <CustomNavPill isActive={Boolean(current)}>{icon}</CustomNavPill> : icon}
-    <span className={cn(variant === 'sidebar' && SIDEBAR_LABEL_CLASSES)}>{label}</span>
+    <span
+      className={cn(
+        variant === 'sidebar' && SIDEBAR_LABEL_CLASSES,
+        variant === 'bar' && 'max-w-full truncate',
+      )}
+    >
+      {label}
+    </span>
   </Link>
 );
 

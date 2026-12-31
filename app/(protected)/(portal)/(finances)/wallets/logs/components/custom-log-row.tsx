@@ -31,10 +31,10 @@ const CustomLogRow = ({ log, icon, onSelect }: CustomLogRowProps) => {
     <li>
       <button
         type="button"
-        className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:-outline-offset-2 motion-reduce:transition-none md:px-4"
+        className="flex min-h-14 w-full cursor-pointer touch-manipulation items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted active:bg-muted focus-visible:-outline-offset-2 motion-reduce:transition-none md:px-4"
         onClick={(event) => onSelect(log.id, event.currentTarget)}
       >
-        <span className="shrink-0 text-muted-foreground">
+        <span className="shrink-0 text-muted-foreground max-sm:hidden">
           {icon ? (
             <CustomIcon name={icon} size={24} />
           ) : (
@@ -54,7 +54,7 @@ const CustomLogRow = ({ log, icon, onSelect }: CustomLogRowProps) => {
           ) : null}
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span title={log.walletName}>
+          <span title={log.walletName} className="max-sm:hidden">
             <CustomIcon name={log.walletIcon} size={18} />
             <span className="sr-only">{log.walletName}</span>
           </span>
@@ -67,7 +67,7 @@ const CustomLogRow = ({ log, icon, onSelect }: CustomLogRowProps) => {
             {amount}
           </span>
         </span>
-        <span className="flex w-6 shrink-0 justify-center text-muted-foreground">
+        <span className="flex w-6 shrink-0 justify-center text-muted-foreground max-sm:hidden">
           <ChevronRight aria-hidden="true" className="size-5" />
         </span>
       </button>

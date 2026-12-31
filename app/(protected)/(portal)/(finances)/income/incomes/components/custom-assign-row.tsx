@@ -24,8 +24,8 @@ const CustomAssignRow = ({
   onPercentChange,
 }: CustomAssignRowProps) => (
   <li className="flex flex-col gap-1">
-    <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_5.5rem_8.5rem] items-center gap-2">
-      <label htmlFor={id} className="min-w-0 text-base wrap-anywhere">
+    <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_5.5rem_8.5rem] items-center gap-2 max-sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+      <label htmlFor={id} className="min-w-0 text-base wrap-anywhere max-sm:col-span-2">
         {name}
       </label>
       <div className="relative">

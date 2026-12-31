@@ -43,7 +43,7 @@ const CustomPageTitle = () => {
           ) : (
             <Link
               href={parentHref}
-              className="-ml-1.5 flex min-h-12 items-center rounded-lg pr-1.5 text-base text-muted-foreground hover:text-foreground hover:underline md:ml-0 md:px-1.5"
+              className="-ml-1.5 flex min-h-12 items-center rounded-lg pr-1.5 text-base text-muted-foreground hover:text-foreground hover:underline active:bg-muted md:ml-0 md:px-1.5"
             >
               <ChevronLeft aria-hidden="true" className="size-6 shrink-0 md:hidden" />
               {parent.title}
@@ -56,11 +56,11 @@ const CustomPageTitle = () => {
         </nav>
       ) : null}
       {page ? (
-        <h1 title={page.title} className="min-w-0 truncate text-2xl font-semibold">
+        <h1 title={page.title} className="min-w-0 truncate text-xl font-semibold md:text-2xl">
           {page.title}
         </h1>
       ) : null}
-      <div ref={setSlot} className="ml-auto flex shrink-0 items-center gap-2" />
+      <div ref={setSlot} className="ml-auto flex min-w-0 shrink items-center gap-2" />
     </div>
   );
 };

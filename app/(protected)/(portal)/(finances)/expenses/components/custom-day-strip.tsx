@@ -65,7 +65,7 @@ const CustomDayStrip = ({ days, perDay }: CustomDayStripProps) => {
             <label
               key={day.date}
               className={cn(
-                'flex min-w-0 flex-1 cursor-pointer flex-col rounded-xl py-1 transition-colors hover:bg-muted/50 has-focus-visible:outline-2 has-focus-visible:outline-ring motion-reduce:transition-none',
+                'flex min-w-0 flex-1 cursor-pointer flex-col rounded-xl py-1 transition-colors hover:bg-muted/50 active:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring motion-reduce:transition-none',
                 isActive && 'bg-muted',
               )}
             >
@@ -88,7 +88,9 @@ const CustomDayStrip = ({ days, perDay }: CustomDayStripProps) => {
                   day.isToday && 'font-semibold text-foreground',
                 )}
               >
-                <span>{day.isToday ? 'Today' : formatWeekday(day.date)}</span>
+                <span className={day.isToday ? 'max-[359px]:text-xs' : undefined}>
+                  {day.isToday ? 'Today' : formatWeekday(day.date)}
+                </span>
                 <span>{dayOfMonthOf(day.date)}</span>
               </span>
             </label>

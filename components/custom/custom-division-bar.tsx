@@ -13,7 +13,7 @@ type CustomDivisionBarProps = {
 };
 
 const GROW_CLASSES =
-  'min-w-1 basis-0 transition-[flex-grow] duration-200 ease-out motion-reduce:transition-none';
+  'min-w-1 basis-0';
 
 const CustomDivisionBar = ({
   parts,
@@ -66,7 +66,7 @@ const CustomDivisionBar = ({
         {hasEndMark ? (
           <span
             style={{ left: endPosition }}
-            className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-foreground transition-[left] duration-200 ease-out motion-reduce:transition-none"
+            className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
           />
         ) : null}
       </div>
