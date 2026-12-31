@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "commit": {
+      "commit": "0b097e5e875a2e4a63d25ccb375ddc56dc54fe30",
+      "computedHash": "bbe1061427a2847b8d96325d65fcbb85d4255188a3454c387cd06377b410b19d",
+      "skillPath": ".agents/skills/commit/SKILL.md",
+      "source": "hell0-fri3nd/agent-workflow",
+      "sourceType": "github"
+    },
+    "database-design": {
+      "commit": "0b097e5e875a2e4a63d25ccb375ddc56dc54fe30",
+      "computedHash": "6efd288eb81bb742868e4010f5c80c902b1000a6d33ea02b2e333cfc6b7e8f5f",
+      "skillPath": ".agents/skills/database-design/SKILL.md",
+      "source": "hell0-fri3nd/agent-workflow",
+      "sourceType": "github"
+    },
+    "system-version": {
+      "commit": "0b097e5e875a2e4a63d25ccb375ddc56dc54fe30",
+      "computedHash": "5a937a0710a54b11a129c101dae77d6742f4632caffced750f9b3a8726213614",
+      "skillPath": ".agents/skills/system-version/SKILL.md",
+      "source": "hell0-fri3nd/agent-workflow",
+      "sourceType": "github"
+    },
+    "web-context": {
+      "commit": "0b097e5e875a2e4a63d25ccb375ddc56dc54fe30",
+      "computedHash": "f15ad6c431654a8af0d59ff291e13739f16799b9ac99d82d26ffa72c2c52c081",
+      "skillPath": ".agents/skills/web-context/SKILL.md",
+      "source": "hell0-fri3nd/agent-workflow",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
