@@ -1,7 +1,8 @@
 import { type ReactNode, Suspense } from 'react';
 
 import CustomKallenChat from '@/app/(protected)/(portal)/(ai-assistant)/chat/components/custom-kallen-chat';
-import { NOT_WIRED_SAVE_ACTIONS } from '@/app/(protected)/(portal)/(ai-assistant)/chat/lib/save-actions';
+import CustomSavedKallenChat from '@/app/(protected)/(portal)/(ai-assistant)/chat/components/custom-saved-kallen-chat';
+import { SAVE_ACTIONS } from '@/app/(protected)/(portal)/(ai-assistant)/chat/lib/save-actions';
 import CustomNewCategory from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-category';
 import CustomAddExpense from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-add-expense';
 import CustomSignedIn from '@/app/(protected)/(portal)/(settings)/account/components/custom-signed-in';
@@ -16,12 +17,18 @@ import CustomSavedAssistantPanel from '@/components/custom/custom-saved-assistan
 import CustomSavedSidebar from '@/components/custom/custom-saved-sidebar';
 import CustomSidebar from '@/components/custom/custom-sidebar';
 
+import CustomOnboardingGate from './custom-onboarding-gate';
+
 type PortalLayoutProps = {
   children: ReactNode;
 };
 
 const PortalLayout = ({ children }: PortalLayoutProps) => {
-  const chat = <CustomKallenChat saveActions={NOT_WIRED_SAVE_ACTIONS} variant="panel" />;
+  const chat = (
+    <Suspense fallback={<CustomKallenChat saveActions={SAVE_ACTIONS} variant="panel" />}>
+      <CustomSavedKallenChat variant="panel" />
+    </Suspense>
+  );
 
   return (
     <div className="group/shell flex min-h-dvh w-full">
@@ -42,9 +49,13 @@ const PortalLayout = ({ children }: PortalLayoutProps) => {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 px-4 pt-6 pb-28 outline-none md:px-8 md:pb-6"
+          className="flex-1 px-4 pt-6 pb-6 outline-none md:px-8"
         >
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <div className="mx-auto w-full max-w-7xl">
+            <Suspense>
+              <CustomOnboardingGate>{children}</CustomOnboardingGate>
+            </Suspense>
+          </div>
         </main>
       </div>
       <Suspense fallback={<CustomAssistantPanel>{chat}</CustomAssistantPanel>}>

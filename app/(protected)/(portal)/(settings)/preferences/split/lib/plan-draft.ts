@@ -5,7 +5,7 @@ import {
   moneyOrZeroSchema,
   percentOf,
   subtractMoney,
-  trimAmount,
+  padAmount,
 } from '@/lib/money';
 
 export type PlanDraftRow = {
@@ -33,7 +33,7 @@ export const toPlanDraft = (
     id,
     name,
     percent: percent === null ? '' : String(percent),
-    amount: amount === null ? '' : trimAmount(amount),
+    amount: amount === null ? '' : padAmount(amount),
     isTyped: percent === null,
   }));
 

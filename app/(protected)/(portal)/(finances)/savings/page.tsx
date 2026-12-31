@@ -52,6 +52,7 @@ const SavingsPage = async () => {
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const share = { name: budget.name, allocated: budget.allocated };
 
   const savingsWallets = (wallets ?? [])
     .filter(({ saved }) => compareMoney(saved, '0') > 0)
@@ -84,6 +85,7 @@ const SavingsPage = async () => {
       key={category.id}
       category={category}
       mode="goals"
+      share={share}
       view={toGoalView(category)}
       action={
         category.kind === 'goal' && !isGoalReached(category) && wallets ? (
@@ -100,7 +102,13 @@ const SavingsPage = async () => {
   );
 
   const addButton = (
-    <CustomNewItem budgetId={budget.id} mode="goals" label="Add goal" title={`New goal in ${budget.name}`} />
+    <CustomNewItem
+      budgetId={budget.id}
+      mode="goals"
+      share={share}
+      label="Add goal"
+      title={`New goal in ${budget.name}`}
+    />
   );
 
   return (

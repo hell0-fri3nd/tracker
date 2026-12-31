@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export type Profile = { name: string; email: string };
+export type Profile = { name: string; email: string; image: string | null };
 
 export type DataCounts = {
   wallets: number;
@@ -12,3 +12,5 @@ export type DataCounts = {
 export const deleteAccountSchema = z.object({ isConfirmed: z.literal(true) });
 
 export type DeleteAccount = z.infer<typeof deleteAccountSchema>;
+
+export const signOutSchema = z.object({});

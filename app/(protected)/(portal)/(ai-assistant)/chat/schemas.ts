@@ -36,19 +36,27 @@ const readyFields = {
   amount: amountSchema.refine((amount) => !amount.startsWith('-') && amount !== '0.00', ENTER_AMOUNT),
 };
 
+export const readyExpenseSchema = z.object({
+  kind: z.literal('expense'),
+  ...readyFields,
+  budget: budgetSchema.nullable().refine((budget) => budget !== null, CHOOSE_BUDGET),
+});
+
+export const readyGoalSchema = z.object({
+  kind: z.literal('goal'),
+  ...readyFields,
+  budget: goalBudgetSchema.nullable().refine((budget) => budget !== null, CHOOSE_BUDGET),
+});
+
+export const readyDebtSchema = z.object({ kind: z.literal('debt'), ...readyFields });
+
 export const readyProposalSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('expense'),
-    ...readyFields,
-    budget: budgetSchema.nullable().refine((budget) => budget !== null, CHOOSE_BUDGET),
-  }),
-  z.object({
-    kind: z.literal('goal'),
-    ...readyFields,
-    budget: goalBudgetSchema.nullable().refine((budget) => budget !== null, CHOOSE_BUDGET),
-  }),
-  z.object({ kind: z.literal('debt'), ...readyFields }),
+  readyExpenseSchema,
+  readyGoalSchema,
+  readyDebtSchema,
 ]);
+
+export const saveExpenseSchema = readyExpenseSchema.extend({ walletId: z.uuid('Choose a wallet') });
 
 export type ReadyProposal = z.infer<typeof readyProposalSchema>;
 
@@ -80,7 +88,6 @@ export const askSchema = z
       .trim()
       .max(MAX_MESSAGE_LENGTH, `Use ${MAX_MESSAGE_LENGTH.toLocaleString('en-PH')} characters or fewer`),
     image: imageSchema.nullable(),
-    isScoldingOn: z.stringbool(),
   })
   .refine((ask) => ask.text !== '' || ask.image !== null, {
     message: 'Type a message or add an image',
@@ -88,5 +95,7 @@ export const askSchema = z
   });
 
 export type AskKallen = z.infer<typeof askSchema>;
+
+export type KallenQuestion = AskKallen & { isScoldingOn: boolean };
 
 export type AskResult = { ok: true; reply: KallenReply } | { ok: false; error: string };

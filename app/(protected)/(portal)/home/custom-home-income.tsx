@@ -13,7 +13,7 @@ type CustomHomeIncomeProps = {
 };
 
 const CustomHomeIncome = ({ takeHome, unassigned, isNothingAssigned }: CustomHomeIncomeProps) => (
-  <li className="relative grid min-h-14 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 text-base transition-colors has-[a:hover]:bg-muted/50 motion-reduce:transition-none">
+  <li className="relative grid min-h-16 grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-4 text-base transition-colors has-[a:hover]:bg-muted/50 motion-reduce:transition-none">
     <Banknote aria-hidden="true" className="size-5 text-muted-foreground" />
     <Link
       href={ROUTES.income}

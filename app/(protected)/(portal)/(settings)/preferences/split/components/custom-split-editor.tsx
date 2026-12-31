@@ -12,10 +12,16 @@ import { compareMoney, formatPeso } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 
 import { updateSplit } from '../actions';
-import { changePlan, describeBalancing, getBalancingId } from '../lib/balance-plan';
+import { describeBalancing, getBalancingId } from '../lib/balance-plan';
 import { formatPaydayLabel } from '../lib/payday-label';
 import { getPlanTotals, type PlanDraftRow } from '../lib/plan-draft';
-import { switchSplitMode, toBarShape, toSplitDraft, toSplitInput } from '../lib/split-draft';
+import {
+  changeSplitRow,
+  switchSplitMode,
+  toBarShape,
+  toSplitDraft,
+  toSplitInput,
+} from '../lib/split-draft';
 import { type Budget, splitDraftSchema, splitFormSchema, type SplitMode } from '../schemas';
 import CustomBudgetShareRow from './custom-budget-share-row';
 import CustomPlanStatus from './custom-plan-status';
@@ -57,21 +63,22 @@ const CustomSplitEditor = ({ budgets, mode, takeHome, startsOn, onDone }: Custom
   });
   const mainId = budgets.find(({ isDaily }) => isDaily)?.id;
   const totals = getPlanTotals(draft.budgets, takeHome);
-  const balancing = describeBalancing(draft.budgets, mainId);
+  const balancing = describeBalancing(draft.budgets, mainId, draft.mode);
   const hasTakeHome = compareMoney(takeHome, '0') > 0;
   const iconOf = (id: string) => budgets.find((budget) => budget.id === id)?.icon ?? 'wallet';
 
   const handleRowChange = (row: PlanDraftRow, changes: Partial<PlanDraftRow>) => {
-    const next = changePlan(draft.budgets, { id: row.id, changes }, takeHome, mainId, draft.mode);
-    change({ budgets: next });
+    const next = changeSplitRow(draft.budgets, draft.mode, { id: row.id, changes }, takeHome, mainId);
+    change({ mode: next.mode, budgets: next.budgets });
     const balancedId = getBalancingId(draft.budgets, row.id, mainId);
-    const balanced = getPlanTotals(next, takeHome).rows.find(({ id }) => id === balancedId);
+    const balanced = getPlanTotals(next.budgets, takeHome).rows.find(({ id }) => id === balancedId);
     if (!balanced) return;
-    const value = draft.mode === 'manual' ? formatPeso(balanced.pesos) : `${balanced.share}%`;
+    const value = next.mode === 'manual' ? formatPeso(balanced.pesos) : `${balanced.share}%`;
+    const switched = next.mode === draft.mode ? '' : 'Switched to Manual. ';
     setAdjusted({
       id: balanced.id,
       key: (adjusted?.key ?? 0) + 1,
-      message: `${balanced.name} changed to ${value}.`,
+      message: `${switched}${balanced.name} changed to ${value}.`,
     });
   };
 

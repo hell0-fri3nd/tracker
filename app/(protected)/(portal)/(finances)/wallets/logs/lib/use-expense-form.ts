@@ -1,7 +1,9 @@
 import { useState } from 'react';
 
+import { z } from 'zod';
+
 import type { Action } from '@/lib/action-result';
-import { trimAmount } from '@/lib/money';
+import { padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 import { useAddExpenseStore } from '@/stores/add-expense-store';
 
@@ -46,7 +48,7 @@ export const useExpenseForm = ({
   const [isWalletPicked, setIsWalletPicked] = useState(!isNew);
   const { draft, change, ...form } = useDraftForm({
     initial,
-    schema: namedDraftSchema.pipe(createExpenseSchema),
+    schema: namedDraftSchema.pipe(z.any().pipe(createExpenseSchema)),
     action: async (input) => action(namedDraftSchema.parse(input)),
     onSaved: (saved) => onSaved(fillName(options, saved)),
   });
@@ -68,7 +70,7 @@ export const useExpenseForm = ({
     setStoredBudget(budgetId);
     setPickedName(item.name);
     change({
-      amount: trimAmount(item.amount),
+      amount: padAmount(item.amount),
       name: item.name,
       budgetId,
       categoryId: item.categoryId ?? '',

@@ -16,7 +16,7 @@ import {
   multiplyPercent,
   percentOf,
   subtractMoney,
-  trimAmount,
+  padAmount,
 } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 
@@ -41,7 +41,7 @@ const CustomAllocateForm = ({ payday, budgets, onDone }: CustomAllocateFormProps
       incomeId: payday.id,
       allocations: budgets.map((budget) => ({
         budgetId: budget.id,
-        amount: trimAmount(
+        amount: padAmount(
           payday.shares.find(({ budgetId }) => budgetId === budget.id)?.amount ?? '0',
         ),
       })),
@@ -70,7 +70,7 @@ const CustomAllocateForm = ({ payday, budgets, onDone }: CustomAllocateFormProps
 
   const setPercent = (budgetId: string, percent: string) => {
     setTypedPercents((typed) => ({ ...typed, [budgetId]: percent }));
-    const amount = trimAmount(multiplyPercent(payday.takeHome, Number(percent) || 0));
+    const amount = padAmount(multiplyPercent(payday.takeHome, Number(percent) || 0));
     change({
       allocations: draft.allocations.map((row) =>
         row.budgetId === budgetId ? { ...row, amount } : row,
@@ -87,7 +87,7 @@ const CustomAllocateForm = ({ payday, budgets, onDone }: CustomAllocateFormProps
     change({
       allocations: budgets.map((budget) => ({
         budgetId: budget.id,
-        amount: trimAmount(amounts.get(budget.id) ?? '0'),
+        amount: padAmount(amounts.get(budget.id) ?? '0'),
       })),
     });
   };

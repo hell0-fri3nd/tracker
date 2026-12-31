@@ -1,11 +1,11 @@
 import 'server-only';
 
-import { preferenceStore } from '../sample';
+import { preferenceService } from '../service';
 import type { UpdateScolding } from './schemas';
 
 export const scoldingService = {
-  isOn: async (): Promise<boolean> => (await preferenceStore.read()).isScoldingOn,
+  isOn: async (): Promise<boolean> => (await preferenceService.get()).isScoldingOn,
 
   update: async ({ isScoldingOn }: UpdateScolding): Promise<void> =>
-    preferenceStore.write((preference) => ({ ...preference, isScoldingOn })),
+    preferenceService.updateScolding(isScoldingOn),
 };

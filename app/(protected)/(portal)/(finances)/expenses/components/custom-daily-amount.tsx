@@ -1,5 +1,5 @@
 import type { DailyPlan } from '@/app/(protected)/(portal)/(finances)/income/interface';
-import { compareMoney, formatPeso, formatWholePeso, subtractMoney } from '@/lib/money';
+import { compareMoney, formatPeso, subtractMoney } from '@/lib/money';
 
 import CustomDayStrip from './custom-day-strip';
 
@@ -33,7 +33,7 @@ const CustomDailyAmount = ({ plan }: CustomDailyAmountProps) => {
           >
             <span>You can spend</span>
             <span className="text-total font-medium tracking-tight whitespace-nowrap tabular-nums">
-              {formatWholePeso(perDay)}
+              {formatPeso(perDay)}
             </span>
             <span>{daysLeft > 0 ? 'a day' : 'today'}</span>
           </h2>

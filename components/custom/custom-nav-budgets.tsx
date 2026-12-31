@@ -49,9 +49,9 @@ const CustomNavBudgets = ({ isInitiallyOpen }: CustomNavBudgetsProps) => {
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:ease-in data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
         <ul className="ml-6 flex flex-col gap-1 border-l border-surface-dark-raised py-1 pl-3">
-          {BUDGET_ITEMS.map(({ href, label: name }) => (
-            <li key={href}>
-              <CustomNavSubLink href={href} label={name} />
+          {BUDGET_ITEMS.map((item) => (
+            <li key={item.href}>
+              <CustomNavSubLink {...item} />
             </li>
           ))}
         </ul>

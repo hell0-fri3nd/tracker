@@ -4,12 +4,10 @@ import type { ReactNode } from 'react';
 
 import CustomPlanStatus from '@/app/(protected)/(portal)/(settings)/preferences/split/components/custom-plan-status';
 import CustomSplitMode from '@/app/(protected)/(portal)/(settings)/preferences/split/components/custom-split-mode';
-import {
-  changePlan,
-  describeBalancing,
-} from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/balance-plan';
+import { describeBalancing } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/balance-plan';
 import { getPlanTotals } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/plan-draft';
 import {
+  changeSplitRow,
   switchSplitMode,
   toBarShape,
 } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/split-draft';
@@ -58,7 +56,7 @@ const CustomBudgetsStep = ({ serverErrors, onComplete, children }: CustomBudgets
     hasSecond && compareMoney(takeHome, getSetupTakeHome(incomes.second)) !== 0;
   const totals = getPlanTotals(budgets, takeHome);
   const bar = toBarShape(totals.rows);
-  const balancing = describeBalancing(budgets, MAIN_BUDGET_ID);
+  const balancing = describeBalancing(budgets, MAIN_BUDGET_ID, splitMode);
   const isDefault = isDefaultSplit(budgets, splitMode, DEFAULT_SETUP_BUDGETS);
 
   const handleModeChange = (mode: SetupSplitMode) =>
@@ -99,17 +97,16 @@ const CustomBudgetsStep = ({ serverErrors, onComplete, children }: CustomBudgets
                 percent: errors[`budgets.${position}.percent`],
                 amount: errors[`budgets.${position}.amount`],
               }}
-              onChange={(changes) =>
-                updateDraft({
-                  budgets: changePlan(
-                    budgets,
-                    { id: row.id, changes },
-                    takeHome,
-                    MAIN_BUDGET_ID,
-                    splitMode,
-                  ),
-                })
-              }
+              onChange={(changes) => {
+                const next = changeSplitRow(
+                  budgets,
+                  splitMode,
+                  { id: row.id, changes },
+                  takeHome,
+                  MAIN_BUDGET_ID,
+                );
+                updateDraft({ splitMode: next.mode, budgets: next.budgets });
+              }}
             />
           ))}
         </ul>

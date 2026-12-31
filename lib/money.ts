@@ -29,7 +29,7 @@ export const formatPeso = (amount: string): string => {
   const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',');
   const sign = toCentavos(amount) < 0 ? '−' : '';
 
-  return `${sign}₱${grouped}${decimals === '00' ? '' : `.${decimals}`}`;
+  return `${sign}₱${grouped}.${decimals}`;
 };
 
 export const addMoney = (...amounts: string[]): string =>
@@ -104,7 +104,5 @@ export const moneySchema = createMoneySchema(false);
 
 export const moneyOrZeroSchema = createMoneySchema(true);
 
-export const formatWholePeso = (amount: string): string =>
-  formatPeso(amount.split('.')[0] ?? amount);
-
-export const trimAmount = (amount: string): string => amount.replace(/\.00$/, '');
+export const padAmount = (amount: string): string =>
+  amount.trim() === '' ? '' : toAmount(toCentavos(amount));

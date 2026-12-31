@@ -8,7 +8,6 @@ import { getToday } from '@/lib/today';
 
 import { getDuesText } from './dues-text';
 import { loadCutoff, loadLogs, loadWallets } from './home-data';
-import { SAMPLE_BUDGET_WALLETS } from './sample';
 
 const CustomHomeDues = async () => {
   const [{ budgets, dues, leftToPay }, logs, wallets] = await Promise.all([
@@ -52,7 +51,7 @@ const CustomHomeDues = async () => {
               <CustomPayButton
                 item={due}
                 wallets={wallets}
-                walletId={SAMPLE_BUDGET_WALLETS.get(due.budgetId) ?? walletId}
+                walletId={walletId}
                 today={today}
               />
             </li>

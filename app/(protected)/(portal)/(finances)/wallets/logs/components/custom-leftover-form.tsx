@@ -8,7 +8,7 @@ import CustomMoneyField from '@/components/custom/custom-money-field';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import CustomSwitchField from '@/components/custom/custom-switch-field';
 import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
-import { formatPeso, moneySchema, subtractMoney, trimAmount } from '@/lib/money';
+import { formatPeso, moneySchema, subtractMoney, padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 
 import { moveLeftover } from '../actions';
@@ -36,7 +36,7 @@ const CustomLeftoverForm = ({
   const { draft, change, errors, isPending, handleSubmit } = useDraftForm({
     initial: {
       incomeId,
-      amount: trimAmount(left),
+      amount: padAmount(left),
       fromWalletId,
       toWalletId,
       isEveryPayday: false,

@@ -1,5 +1,7 @@
 import type { ChangeEvent } from 'react';
 
+import { padAmount } from './money';
+
 const NUMBERS = /(?:\d{1,3}(?:[,\s]\d{3})+(?!\d)|\d+)(?:\.\d*)?|\.\d*/g;
 const NUMBER_SO_FAR = /^\d*\.?\d{0,2}$/;
 const DECIMALS = 2;
@@ -73,6 +75,41 @@ const createNumberChange =
     if (typed.value !== previous) onChange(typed.value);
   };
 
-export const handleAmountChange = createNumberChange(readAmount);
+export const formatAmountInput = (value: string): string => {
+  const point = value.indexOf('.');
+  const whole = point < 0 ? value : value.slice(0, point);
+  const rest = point < 0 ? '' : value.slice(point);
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${rest}`;
+};
+
+const countKept = (text: string, end: number): number => text.slice(0, end).replace(/,/g, '').length;
+
+const findShownCaret = (shown: string, kept: number): number => {
+  let seen = 0;
+  for (let index = 0; index < shown.length; index += 1) {
+    if (seen === kept) return index;
+    if (shown[index] !== ',') seen += 1;
+  }
+  return shown.length;
+};
+
+export const handleAmountChange: NumberChange = (event, previous, onChange) => {
+  const input = event.currentTarget;
+  const caret = input.selectionEnd ?? input.value.length;
+  const typed = readAmount(previous, input.value.replace(/,/g, ''), countKept(input.value, caret));
+  const shown = formatAmountInput(typed.value);
+
+  if (input.value !== shown) {
+    input.value = shown;
+    const shownCaret = findShownCaret(shown, typed.caret);
+    input.setSelectionRange(shownCaret, shownCaret);
+  }
+  if (typed.value !== previous) onChange(typed.value);
+};
 
 export const handlePercentChange = createNumberChange(readPercent);
+
+export const handleAmountBlur = (value: string, onChange: (value: string) => void): void => {
+  const padded = padAmount(value);
+  if (padded !== value) onChange(padded);
+};

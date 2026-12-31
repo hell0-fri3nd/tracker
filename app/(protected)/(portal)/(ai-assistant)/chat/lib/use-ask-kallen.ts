@@ -21,7 +21,7 @@ type AskKallen = {
   retry: () => void;
 };
 
-export const useAskKallen = (isScoldingOn: boolean, onChange: () => void): AskKallen => {
+export const useAskKallen = (onChange: () => void): AskKallen => {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<FormData | null>(null);
@@ -47,7 +47,6 @@ export const useAskKallen = (isScoldingOn: boolean, onChange: () => void): AskKa
   const ask = (text: string, image: File | null) => {
     const formData = new FormData();
     formData.set('text', text.trim());
-    formData.set('isScoldingOn', String(isScoldingOn));
     if (image) formData.set('image', image);
 
     addYours(text.trim(), image?.name ?? null);

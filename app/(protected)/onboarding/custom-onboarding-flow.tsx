@@ -26,16 +26,16 @@ import { SETUP_FIELD_BY_STEP, sortSetupErrors } from './setup-errors';
 
 const COPY = {
   wallets: {
-    title: 'Where do you keep your money?',
-    hint: 'Choose the ones you use. One is enough.',
+    title: 'Choose your wallets',
+    hint: 'Pick every bank, e-wallet or cash you use. This is where your salary comes in, where you spend from, and where your savings stay.',
   },
   sahod: {
     title: 'Your salary',
     hint: 'You can change these details at any time.',
   },
   budgets: {
-    title: 'Your budgets',
-    hint: 'Every payday is split into these five budgets. Keep them, or change how much each one gets.',
+    title: 'Split your salary',
+    hint: 'Every payday, your salary is divided into these five budgets. Change any percent or peso amount to fit your needs.',
   },
 } as const satisfies Record<(typeof ONBOARDING_STEPS)[number], { title: string; hint: string }>;
 

@@ -1,4 +1,5 @@
-import { formatPeso, moneySchema, trimAmount } from '@/lib/money';
+import { isMoreThanZero } from '@/lib/item-status';
+import { formatPeso, moneySchema, padAmount } from '@/lib/money';
 
 import type { Category, CategoryKind } from '../schemas';
 
@@ -10,6 +11,7 @@ export type CategoryDraft = {
   kind: CategoryKind;
   amount: string;
   totalAmount: string;
+  isEveryPayday: boolean;
 };
 
 export const KIND_ICONS = {
@@ -30,6 +32,7 @@ export const createCategoryDraft = (
   kind,
   amount: '',
   totalAmount: '',
+  isEveryPayday: true,
 });
 
 export const toCategoryDraft = (category: Category): CategoryDraft => ({
@@ -38,12 +41,13 @@ export const toCategoryDraft = (category: Category): CategoryDraft => ({
   name: category.name,
   icon: category.icon,
   kind: category.kind,
-  amount: trimAmount(category.amount ?? ''),
-  totalAmount: trimAmount(category.totalAmount ?? ''),
+  amount: padAmount(category.amount ?? ''),
+  totalAmount: padAmount(category.totalAmount ?? ''),
+  isEveryPayday: category.isEveryPayday,
 });
 
 export const CATEGORY_KIND_COPY = {
-  regular: { label: 'Everyday', amountLabel: 'Amount per payday (optional)', total: null },
+  regular: { label: 'Everyday', amountLabel: 'Amount per payday', total: null },
   bill: { label: 'Bill', amountLabel: 'Amount per payday', total: null },
   debt: { label: 'Debt', amountLabel: 'Payment per payday (optional)', total: 'Total debt' },
   goal: { label: 'Goal', amountLabel: 'Savings per payday (optional)', total: 'Target amount' },
@@ -58,5 +62,24 @@ export const describeKind = ({
 }: Pick<CategoryDraft, 'kind' | 'amount'>): string => {
   const { label } = CATEGORY_KIND_COPY[kind];
   const set = moneySchema.safeParse(amount);
-  return set.success && kind !== 'bill' ? `${label}, ${formatPeso(set.data)} per payday` : label;
+  return set.success && !hasRepeatChoice(kind)
+    ? `${label}, ${formatPeso(set.data)} per payday`
+    : label;
 };
+
+export const REPEAT_COPY = {
+  every: { label: 'Every payday', hint: 'Copied to your next payday' },
+  once: { label: 'This payday only', hint: 'Only for this payday' },
+} as const;
+
+export const hasRepeatChoice = (kind: CategoryKind): boolean =>
+  kind === 'regular' || kind === 'bill';
+
+export type BudgetShare = { name: string; allocated: string };
+
+export const SET_AMOUNT_HINT = 'This amount is part of the budget, not extra money.';
+
+export const describeShare = (share?: BudgetShare): string =>
+  share && isMoreThanZero(share.allocated)
+    ? `${share.name} has ${formatPeso(share.allocated)} this payday. This amount comes out of it.`
+    : SET_AMOUNT_HINT;

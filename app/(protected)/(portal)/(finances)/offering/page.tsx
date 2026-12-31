@@ -40,6 +40,7 @@ const OfferingPage = async () => {
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const share = { name: budget.name, allocated: budget.allocated };
 
   const own = budget.categories.filter(({ kind }) => kind === 'regular' || kind === 'bill');
   const set = own.filter(({ amount }) => amount !== null);
@@ -65,6 +66,7 @@ const OfferingPage = async () => {
     <CustomNewItem
       budgetId={budget.id}
       mode="offering"
+      share={share}
       label="Add category"
       title={`New category in ${budget.name}`}
     />
@@ -106,6 +108,7 @@ const OfferingPage = async () => {
                     key={category.id}
                     category={category}
                     mode="offering"
+                    share={share}
                     view={{ ...toGiveView(category), isDone: false }}
                     leading={
                       category.amount === null ? null : <CustomGivenMark isGiven={!isToGive} />

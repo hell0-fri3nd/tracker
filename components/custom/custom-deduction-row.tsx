@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { handleAmountChange } from '@/lib/number-input';
+import { formatAmountInput, handleAmountBlur, handleAmountChange } from '@/lib/number-input';
 
 import type { DeductionDraft } from './deduction-drafts';
 import { getErrorId } from './field-ids';
@@ -69,11 +69,12 @@ const CustomDeductionRow = ({
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
-            value={deduction.amount}
+            value={formatAmountInput(deduction.amount)}
             className="min-h-12 rounded-xl pr-3 pl-8 text-right text-base tabular-nums md:text-base"
             onChange={(event) =>
               handleAmountChange(event, deduction.amount, (amount) => onChange({ amount }))
             }
+            onBlur={() => handleAmountBlur(deduction.amount, (amount) => onChange({ amount }))}
           />
         </div>
         <Tooltip>

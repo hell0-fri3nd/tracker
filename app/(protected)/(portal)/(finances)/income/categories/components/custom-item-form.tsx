@@ -11,8 +11,15 @@ import type { Action } from '@/lib/action-result';
 import { formatPeso, moneySchema } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 
-import { type CategoryDraft, KIND_ICONS } from '../lib/category-draft';
+import {
+  type BudgetShare,
+  type CategoryDraft,
+  describeShare,
+  hasRepeatChoice,
+  KIND_ICONS,
+} from '../lib/category-draft';
 import { createCategorySchema } from '../schemas';
+import CustomRepeatChoice from './custom-repeat-choice';
 
 export type ItemFormMode = 'expenses' | 'goals' | 'offering' | 'debt';
 
@@ -24,9 +31,8 @@ type CustomItemFormProps = {
   submitLabel: string;
   onSaved: (draft: CategoryDraft) => void;
   secondaryAction?: ReactNode;
+  share?: BudgetShare;
 };
-
-const SET_AMOUNT_HINT = 'This amount is part of the budget, not extra money.';
 
 const describeSet = (amount: string): string => {
   const set = moneySchema.safeParse(amount);
@@ -41,6 +47,7 @@ const CustomItemForm = ({
   submitLabel,
   onSaved,
   secondaryAction,
+  share,
 }: CustomItemFormProps) => {
   const { draft, change, errors, isPending, handleSubmit } = useDraftForm({
     initial,
@@ -66,7 +73,7 @@ const CustomItemForm = ({
       label={label}
       value={draft.amount}
       error={errors.amount}
-      hint={SET_AMOUNT_HINT}
+      hint={describeShare(share)}
       onChange={(amount) => change({ amount })}
     />
   );
@@ -83,7 +90,7 @@ const CustomItemForm = ({
       />
       {mode === 'expenses' ? (
         <>
-          {setAmountField(isBill ? 'Amount each payday' : 'Set amount each payday (optional)')}
+          {setAmountField('Amount each payday')}
           <CustomSwitchField
             id={`${fieldId}-bill`}
             label="This is a bill"
@@ -93,7 +100,7 @@ const CustomItemForm = ({
           />
         </>
       ) : null}
-      {mode === 'offering' ? setAmountField('Amount you give each payday (optional)') : null}
+      {mode === 'offering' ? setAmountField('Amount you give each payday') : null}
       {mode === 'goals' ? (
         <>
           <CustomMoneyField
@@ -103,13 +110,9 @@ const CustomItemForm = ({
             error={errors.totalAmount}
             onChange={handleTarget}
           />
-          <CustomMoreDetails
-            label="Set amount"
-            preview={describeSet(draft.amount)}
-            hasError={Boolean(errors.amount)}
-          >
-            {setAmountField('Set amount each payday (optional)')}
-          </CustomMoreDetails>
+          {setAmountField(
+            draft.kind === 'goal' ? 'Amount each payday (optional)' : 'Amount each payday',
+          )}
         </>
       ) : null}
       {mode === 'debt' ? (
@@ -136,6 +139,13 @@ const CustomItemForm = ({
             />
           </CustomMoreDetails>
         </>
+      ) : null}
+      {mode !== 'debt' && hasRepeatChoice(draft.kind) ? (
+        <CustomRepeatChoice
+          id={`${fieldId}-repeat`}
+          isEveryPayday={draft.isEveryPayday}
+          onChange={(isEveryPayday) => change({ isEveryPayday })}
+        />
       ) : null}
       {secondaryAction ? (
         <div className="flex items-center gap-3">

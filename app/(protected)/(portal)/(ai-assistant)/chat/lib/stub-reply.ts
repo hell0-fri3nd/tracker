@@ -3,7 +3,7 @@ import 'server-only';
 import { createId } from '@/lib/id';
 import { compareMoney, formatPeso, moneySchema } from '@/lib/money';
 
-import type { AskKallen, KallenReply } from '../schemas';
+import type { KallenQuestion, KallenReply } from '../schemas';
 
 const TEASE_FROM = '1000.00';
 const FILLER_WORDS = new Set([
@@ -69,7 +69,7 @@ const replyWithDraft = (found: FoundAmount, name: string, isScoldingOn: boolean)
   };
 };
 
-export const buildStubReply = ({ text, image, isScoldingOn }: AskKallen): KallenReply => {
+export const buildStubReply = ({ text, image, isScoldingOn }: KallenQuestion): KallenReply => {
   if (image) return replyToImage(image);
 
   const words = text.split(/\s+/).filter(Boolean);

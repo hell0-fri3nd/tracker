@@ -1,6 +1,6 @@
 import type { BudgetUsage, Payday } from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { daysBetween } from '@/lib/dates';
-import { compareMoney, formatWholePeso, subtractMoney } from '@/lib/money';
+import { compareMoney, formatPeso, subtractMoney } from '@/lib/money';
 import { getToday } from '@/lib/today';
 
 import CustomHomeRunway from './custom-home-runway';
@@ -28,7 +28,7 @@ const CustomHomeLead = async ({ paydays, budgets, isDailyShown }: CustomHomeLead
         balance={buildSahodBalance({ start: cutoff.start, today, left, logs, paydays })}
         totalDays={Math.max(1, daysBetween(cutoff.start, cutoff.nextPayday))}
         nextPayday={cutoff.nextPayday}
-        value={formatWholePeso(isOver ? subtractMoney('0', left) : left)}
+        value={formatPeso(isOver ? subtractMoney('0', left) : left)}
         words={isOver ? 'over your salary' : 'left from your salary'}
         isOver={isOver}
       />

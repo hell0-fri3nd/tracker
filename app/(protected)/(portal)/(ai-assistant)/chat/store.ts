@@ -6,7 +6,7 @@ import type { KallenReply, Proposal } from './schemas';
 
 export type ProposalStatus = 'open' | 'saved' | 'dismissed';
 
-export type ProposalEntry = { proposal: Proposal; status: ProposalStatus };
+export type ProposalEntry = { proposal: Proposal; status: ProposalStatus; walletId: string | null };
 
 export type ChatMessage =
   | { id: string; from: 'you'; text: string; imageName: string | null }
@@ -17,7 +17,7 @@ type ChatStore = {
   proposals: Record<string, ProposalEntry>;
   addYours: (text: string, imageName: string | null) => void;
   addReply: (reply: KallenReply) => void;
-  editProposal: (proposal: Proposal) => void;
+  editProposal: (proposal: Proposal, walletId: string | null) => void;
   setProposalStatus: (id: string, status: ProposalStatus) => void;
   clear: () => void;
 };
@@ -40,14 +40,17 @@ export const useChatStore = create<ChatStore>()((set) => ({
       proposals: {
         ...state.proposals,
         ...Object.fromEntries(
-          proposals.map((proposal) => [proposal.id, { proposal, status: 'open' as const }]),
+          proposals.map((proposal) => [
+            proposal.id,
+            { proposal, status: 'open' as const, walletId: null },
+          ]),
         ),
       },
     })),
 
-  editProposal: (proposal) =>
+  editProposal: (proposal, walletId) =>
     set((state) => ({
-      proposals: { ...state.proposals, [proposal.id]: { proposal, status: 'open' } },
+      proposals: { ...state.proposals, [proposal.id]: { proposal, status: 'open', walletId } },
     })),
 
   setProposalStatus: (id, status) =>

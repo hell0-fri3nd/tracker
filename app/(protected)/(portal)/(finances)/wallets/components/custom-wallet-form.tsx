@@ -101,7 +101,7 @@ const CustomWalletForm = ({ initial, onSaved }: CustomWalletFormProps) => {
       <CustomMoreDetails label="Note" preview={draft.note} hasError={Boolean(errors.note)}>
         <CustomTextField
           id={`${id}-note`}
-          label="Note"
+          label="Note (optional)"
           value={draft.note}
           error={errors.note}
           maxLength={200}

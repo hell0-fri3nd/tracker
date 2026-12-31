@@ -1,9 +1,11 @@
 'use client';
 
+import { useTransition } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { Check, LogOut } from 'lucide-react';
+import { toast } from 'sonner';
 
 import {
   DropdownMenu,
@@ -14,48 +16,73 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ACTION_ERROR_TOAST, callAction } from '@/lib/action-result';
 import { ROUTES } from '@/lib/routes';
 import { SETTINGS_PAGES } from '@/lib/settings-pages';
 import { cn } from '@/lib/utils';
 
+import { signOut } from '../actions';
 import type { Profile } from '../schemas';
+import CustomAvatar from './custom-avatar';
 
-const ITEM_CLASSES = 'min-h-12 cursor-pointer gap-3 px-3 text-base';
+const ITEM_CLASSES = 'min-h-12 cursor-pointer gap-4 rounded-lg px-3 text-base';
 
 type CustomAccountMenuProps = {
   profile: Profile;
 };
 
-const CustomAccountMenu = ({ profile: { name, email } }: CustomAccountMenuProps) => {
+const CustomAccountMenu = ({ profile }: CustomAccountMenuProps) => {
+  const { name, email } = profile;
   const pathname = usePathname();
+  const router = useRouter();
+  const [isSigningOut, startSignOut] = useTransition();
   const isInSettings = SETTINGS_PAGES.some(({ href }) => href === pathname);
+
+  const handleSignOut = () =>
+    startSignOut(async () => {
+      const result = await callAction(signOut, {});
+      if (!result.ok) {
+        toast.error('You are still signed in', {
+          id: ACTION_ERROR_TOAST,
+          description: 'Check your connection, then try again.',
+          duration: Infinity,
+        });
+        return;
+      }
+      toast.dismiss(ACTION_ERROR_TOAST);
+      router.replace(ROUTES.signIn);
+      router.refresh();
+    });
 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={isInSettings ? 'Account menu, in Settings' : 'Account menu'}
         className={cn(
-          'flex size-12 cursor-pointer items-center justify-center rounded-full border border-input bg-card text-lg font-medium text-foreground transition-colors hover:bg-muted aria-expanded:bg-muted motion-reduce:transition-none',
+          'flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-input bg-card transition-colors hover:bg-muted aria-expanded:bg-muted motion-reduce:transition-none',
           isInSettings && 'border-foreground ring-1 ring-foreground ring-inset',
         )}
       >
-        <span aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+        <CustomAvatar profile={profile} className="size-full bg-transparent" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         aria-label="Account"
         align="end"
         sideOffset={8}
-        className="w-72 max-w-(--available-width) rounded-xl border border-input bg-card shadow-none ring-0 duration-200 ease-out data-closed:ease-in motion-reduce:animate-none"
+        className="w-80 max-w-(--available-width) rounded-2xl p-2 border border-input bg-card shadow-none ring-0 duration-200 ease-out data-closed:ease-in motion-reduce:animate-none"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3 py-2">
-            <span className="block text-base font-medium text-foreground wrap-anywhere">{name}</span>
-            <span className="block text-sm font-normal wrap-anywhere">{email}</span>
+          <DropdownMenuLabel className="flex items-center gap-4 px-3 py-3">
+            <CustomAvatar profile={profile} />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-base font-medium text-foreground wrap-anywhere">{name}</span>
+              <span className="text-sm font-normal wrap-anywhere">{email}</span>
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="-mx-2 my-2" />
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3 pt-2 pb-1 text-sm font-normal">Settings</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-3 pt-1 pb-2 text-sm font-normal">Settings</DropdownMenuLabel>
           {SETTINGS_PAGES.map(({ href, label, Icon }) => {
             const isCurrent = href === pathname;
 
@@ -72,10 +99,15 @@ const CustomAccountMenu = ({ profile: { name, email } }: CustomAccountMenuProps)
             );
           })}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className={ITEM_CLASSES} render={<Link href={ROUTES.signIn} />}>
+        <DropdownMenuSeparator className="-mx-2 my-2" />
+        <DropdownMenuItem
+          className={ITEM_CLASSES}
+          disabled={isSigningOut}
+          closeOnClick={false}
+          onClick={handleSignOut}
+        >
           <LogOut aria-hidden="true" className="size-6" />
-          Sign out
+          {isSigningOut ? 'Signing out…' : 'Sign out'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

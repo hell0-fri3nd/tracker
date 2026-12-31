@@ -7,6 +7,8 @@ import { dayOfMonthSchema } from '@/lib/ledger';
 import { addMoney, compareMoney, moneyOrZeroSchema, moneySchema } from '@/lib/money';
 import { canShareDate } from '@/lib/paydays';
 
+import { budgetKeySchema } from '../lib/budget-key';
+
 export const SAME_DATE_MESSAGE = 'Choose two days that never fall on the same date';
 
 const typedDaySchema = z
@@ -75,7 +77,7 @@ export type CreateIncome = z.infer<typeof createIncomeSchema>;
 export const allocateIncomeSchema = z.object({
   incomeId: z.uuid(),
   allocations: z
-    .array(z.object({ budgetId: z.uuid(), amount: moneyOrZeroSchema }))
+    .array(z.object({ budgetId: budgetKeySchema, amount: moneyOrZeroSchema }))
     .max(20)
     .refine((rows) => new Set(rows.map(({ budgetId }) => budgetId)).size === rows.length),
 });

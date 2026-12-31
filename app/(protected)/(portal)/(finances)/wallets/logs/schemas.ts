@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { budgetKeySchema } from '@/lib/budget-keys';
 import { dateSchema, monthSchema } from '@/lib/dates';
 import { nameSchema, noteSchema } from '@/lib/form';
 import { moneySchema } from '@/lib/money';
@@ -12,6 +13,11 @@ const optionalIdSchema = z.union(
   'Choose one from the list',
 );
 
+const optionalBudgetIdSchema = z.union(
+  [budgetKeySchema, z.literal('').transform(() => null), z.null()],
+  'Choose a budget',
+);
+
 const loggedDateSchema = dateSchema.refine(
   (date) => date <= getToday(),
   'Choose today or an earlier date',
@@ -19,7 +25,7 @@ const loggedDateSchema = dateSchema.refine(
 
 export const createExpenseSchema = z.object({
   amount: moneySchema,
-  budgetId: z.uuid('Choose a budget'),
+  budgetId: budgetKeySchema,
   categoryId: optionalIdSchema,
   name: nameSchema,
   description: noteSchema,
@@ -35,7 +41,10 @@ export type UpdateExpense = z.infer<typeof updateExpenseSchema>;
 
 export const payDebtSchema = z.object({
   categoryId: z.uuid('Choose a debt'),
-  budgetId: z.uuid('Choose the budget the money comes from.'),
+  budgetId: z
+    .string('Choose the budget the money comes from.')
+    .min(1, 'Choose the budget the money comes from.')
+    .max(40, 'Choose the budget the money comes from.'),
   amount: moneySchema,
   walletId: z.uuid('Choose a wallet').nullable(),
 });
@@ -47,7 +56,7 @@ export const createTransferSchema = z
     amount: moneySchema,
     fromWalletId: z.uuid('Choose a wallet'),
     toWalletId: z.uuid('Choose a wallet'),
-    budgetId: optionalIdSchema,
+    budgetId: optionalBudgetIdSchema,
     categoryId: optionalIdSchema,
     description: noteSchema,
     datedOn: loggedDateSchema,
@@ -81,7 +90,7 @@ export const NO_BUDGET = 'none';
 export const logFiltersSchema = z.object({
   q: z.string().trim().max(60).catch(''),
   month: monthSchema.optional().catch(undefined),
-  budget: z.union([z.uuid(), z.literal(NO_BUDGET)]).optional().catch(undefined),
+  budget: z.union([budgetKeySchema, z.literal(NO_BUDGET)]).optional().catch(undefined),
   wallet: z.uuid().optional().catch(undefined),
 });
 

@@ -96,7 +96,7 @@ const CustomTransferForm = ({
       <CustomMoreDetails label="Note" preview={draft.description} hasError={Boolean(errors.description)}>
         <CustomTextField
           id={`${id}-note`}
-          label="Note"
+          label="Note (optional)"
           value={draft.description}
           error={errors.description}
           maxLength={200}

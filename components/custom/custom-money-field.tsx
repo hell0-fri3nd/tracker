@@ -1,7 +1,7 @@
 'use client';
 
 import { Input } from '@/components/ui/input';
-import { handleAmountChange } from '@/lib/number-input';
+import { formatAmountInput, handleAmountBlur, handleAmountChange } from '@/lib/number-input';
 
 import CustomField from './custom-field';
 import { getDescribedBy } from './field-ids';
@@ -43,13 +43,16 @@ const CustomMoneyField = ({
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        value={value}
+        value={formatAmountInput(value)}
         placeholder={placeholder}
         disabled={isDisabled}
         aria-invalid={Boolean(error)}
         aria-describedby={getDescribedBy(id, error, hint)}
         className="min-h-12 rounded-xl pr-3 pl-8 tabular-nums md:text-base"
-        onBlur={onBlur}
+        onBlur={() => {
+          handleAmountBlur(value, onChange);
+          onBlur?.();
+        }}
         onChange={(event) => handleAmountChange(event, value, onChange)}
       />
     </div>

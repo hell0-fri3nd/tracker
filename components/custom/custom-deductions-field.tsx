@@ -64,7 +64,7 @@ const CustomDeductionsField = ({ id, deductions, errors, onChange }: CustomDeduc
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 text-base font-medium">Deductions</legend>
+      <legend className="mb-2 text-base font-medium">Deductions (optional)</legend>
       {chips.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {chips.map((name) => (

@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 
-import CustomKallenChat from './components/custom-kallen-chat';
-import { NOT_WIRED_SAVE_ACTIONS } from './lib/save-actions';
+import CustomSavedKallenChat from './components/custom-saved-kallen-chat';
 
 export const metadata: Metadata = { title: 'K.A.L.L.E.N' };
 
-const ChatPage = () => <CustomKallenChat saveActions={NOT_WIRED_SAVE_ACTIONS} />;
+const ChatPage = () => <CustomSavedKallenChat />;
 
 export default ChatPage;

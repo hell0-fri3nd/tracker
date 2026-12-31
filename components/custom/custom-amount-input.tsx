@@ -1,6 +1,6 @@
 'use client';
 
-import { handleAmountChange } from '@/lib/number-input';
+import { formatAmountInput, handleAmountBlur, handleAmountChange } from '@/lib/number-input';
 
 import { getDescribedBy, getErrorId, getHintId } from './field-ids';
 
@@ -38,12 +38,13 @@ const CustomAmountInput = ({
         inputMode="decimal"
         autoComplete="off"
         autoFocus={hasAutoFocus}
-        value={value}
+        value={formatAmountInput(value)}
         placeholder="0"
         aria-invalid={Boolean(error)}
         aria-describedby={getDescribedBy(id, error, hint)}
         className="h-16 w-full min-w-0 bg-transparent text-display font-medium tabular-nums caret-brand outline-none placeholder:text-muted-foreground"
         onChange={(event) => handleAmountChange(event, value, onChange)}
+        onBlur={() => handleAmountBlur(value, onChange)}
       />
     </div>
     {hint ? (

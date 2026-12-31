@@ -7,14 +7,15 @@ import {
   setupIncomesSchema,
 } from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { setupWalletsSchema } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
-import { setupPlanSchema } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
-
-const SETUP_BUDGET_IDS = ['offering', 'savings', 'expenses', 'wants', 'debts'] as const;
+import {
+  BUDGET_KEYS,
+  setupPlanSchema,
+} from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 
 const fixedPlanSchema = setupPlanSchema.refine(
   ({ budgets }) =>
-    budgets.length === SETUP_BUDGET_IDS.length &&
-    budgets.every(({ id }, position) => id === SETUP_BUDGET_IDS[position]),
+    budgets.length === BUDGET_KEYS.length &&
+    budgets.every(({ id }, position) => id === BUDGET_KEYS[position]),
   {
     path: ['budgets'],
     message: 'Keep the five budgets: Offering, Savings, Expenses, Wants and Debts. Refresh the page',

@@ -1,16 +1,29 @@
 import 'server-only';
 
-import { listCategories, listPaydays } from '@/app/(protected)/(portal)/(finances)/income/interface';
+import {
+  listCategories,
+  listPaydays,
+  readPaydayLedger,
+} from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import type { Ledger } from '@/lib/ledger';
 import { addMoney, subtractMoney } from '@/lib/money';
-import { ledgerStore } from '@/lib/sample-ledger';
-import { toSlug } from '@/lib/slug';
 import { getToday } from '@/lib/today';
 
+import { logService } from '../logs/service';
 import type { Wallet, WalletBalance, WalletHolding } from '../schemas';
 
-const SAVINGS_SLUG = 'savings';
+const SAVINGS_KEY = 'savings';
+
+const readLedger = async (): Promise<Ledger> => {
+  const [paydays, logs] = await Promise.all([readPaydayLedger(), logService.readRows()]);
+  return {
+    incomes: paydays.incomes,
+    allocations: paydays.allocations,
+    deductions: [...paydays.taxes, ...logs.deductions],
+    additions: logs.additions,
+  };
+};
 
 type Row = { walletId: string; amount: string };
 
@@ -33,7 +46,7 @@ const getBalance = (wallet: Wallet, ledger: Ledger, today: string): string => {
 
 const listSavingsTargets = async (): Promise<Set<string>> => {
   const [budgets, categories] = await Promise.all([listBudgets(), listCategories()]);
-  const savings = budgets.find(({ name }) => toSlug(name) === SAVINGS_SLUG);
+  const savings = budgets.find(({ id }) => id === SAVINGS_KEY);
   if (!savings) return new Set();
   const categoryIds = categories
     .filter(({ budgetId }) => budgetId === savings.id)
@@ -58,7 +71,7 @@ const getSaved = (
 
 export const balanceService = {
   list: async (wallets: Wallet[]): Promise<WalletBalance[]> => {
-    const ledger = await ledgerStore.read();
+    const ledger = await readLedger();
     const today = getToday();
 
     return wallets.map((wallet) => ({ ...wallet, balance: getBalance(wallet, ledger, today) }));
@@ -66,7 +79,7 @@ export const balanceService = {
 
   listHoldings: async (wallets: Wallet[]): Promise<WalletHolding[]> => {
     const [ledger, targets, paydays] = await Promise.all([
-      ledgerStore.read(),
+      readLedger(),
       listSavingsTargets(),
       listPaydays(),
     ]);

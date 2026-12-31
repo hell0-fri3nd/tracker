@@ -29,7 +29,7 @@ import CustomSection from '@/components/custom/custom-section';
 import { getBudgetLead } from '@/lib/budget-headline';
 import { byReachedLast, getOverSetTotal, toGoalView, toSpendView } from '@/lib/budget-items';
 import { isGoalReached } from '@/lib/item-status';
-import { compareMoney, trimAmount } from '@/lib/money';
+import { compareMoney, padAmount } from '@/lib/money';
 import { toSlug } from '@/lib/slug';
 
 const BUDGET_NAME = 'Wants';
@@ -46,6 +46,7 @@ const WantsPage = async () => {
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const share = { name: budget.name, allocated: budget.allocated };
 
   const lead = getBudgetLead(budget, {
     name: budget.name,
@@ -72,6 +73,7 @@ const WantsPage = async () => {
       key={category.id}
       category={category}
       mode="goals"
+      share={share}
       view={toGoalView(category)}
       action={
         isGoalReached(category) ? null : (
@@ -88,7 +90,7 @@ const WantsPage = async () => {
         category.totalAmount === null ? null : (
           <div className="flex flex-col gap-2 border-t pt-4">
             <p className="text-base font-medium">Check this price</p>
-            <CustomAffordCheck {...check} initialPrice={trimAmount(category.totalAmount)} />
+            <CustomAffordCheck {...check} initialPrice={padAmount(category.totalAmount)} />
           </div>
         )
       }
@@ -96,7 +98,13 @@ const WantsPage = async () => {
   );
 
   const addButton = (
-    <CustomNewItem budgetId={budget.id} mode="goals" label="Add goal" title={`New goal in ${budget.name}`} />
+    <CustomNewItem
+      budgetId={budget.id}
+      mode="goals"
+      share={share}
+      label="Add goal"
+      title={`New goal in ${budget.name}`}
+    />
   );
 
   return (
@@ -143,6 +151,7 @@ const WantsPage = async () => {
                       key={category.id}
                       category={category}
                       mode="goals"
+                      share={share}
                       view={toSpendView(category)}
                     />
                   ))}

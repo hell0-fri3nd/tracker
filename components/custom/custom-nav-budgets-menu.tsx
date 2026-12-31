@@ -54,7 +54,7 @@ const CustomNavBudgetsMenu = ({ variant }: CustomNavBudgetsMenuProps) => {
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-3 py-2 text-sm">{label}</DropdownMenuLabel>
-          {BUDGET_ITEMS.map(({ href, label: name }) => {
+          {BUDGET_ITEMS.map(({ href, label: name, Icon: ItemIcon }) => {
             const current = getNavCurrent(href, pathname, 'sidebar');
 
             return (
@@ -62,12 +62,13 @@ const CustomNavBudgetsMenu = ({ variant }: CustomNavBudgetsMenuProps) => {
                 key={href}
                 aria-current={current}
                 className={cn(
-                  'min-h-12 cursor-pointer justify-between gap-3 rounded-lg px-3 text-base',
+                  'min-h-12 cursor-pointer gap-3 rounded-lg px-3 text-base',
                   current && 'font-semibold',
                 )}
                 render={<Link href={href} />}
               >
-                {name}
+                <ItemIcon aria-hidden="true" className="size-5 shrink-0" />
+                <span className="flex-1">{name}</span>
                 {current ? <Check aria-hidden="true" className="size-5" /> : null}
               </DropdownMenuItem>
             );

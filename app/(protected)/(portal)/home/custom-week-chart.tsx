@@ -2,7 +2,7 @@
 
 import CustomChartBar from '@/components/custom/custom-chart-bar';
 import { formatDay, formatWeekday } from '@/lib/dates';
-import { compareMoney, formatPeso, formatWholePeso, percentOf } from '@/lib/money';
+import { compareMoney, formatPeso, percentOf } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 export type WeekDay = { date: string; amount: string; isLogged: boolean };
@@ -43,7 +43,7 @@ const CustomWeekChart = ({ days, today, selected, onSelect }: CustomWeekChartPro
                 {isLogged ? (
                   <CustomChartBar kind="spent" percent={percentOf(amount, highest)}>
                     <span className={isToday ? 'font-semibold' : undefined}>
-                      {formatWholePeso(amount)}
+                      {formatPeso(amount)}
                     </span>
                   </CustomChartBar>
                 ) : (

@@ -8,7 +8,7 @@ import CustomAmountInput from '@/components/custom/custom-amount-input';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { Button } from '@/components/ui/button';
-import { compareMoney, formatPeso, moneySchema, subtractMoney, trimAmount } from '@/lib/money';
+import { compareMoney, formatPeso, moneySchema, subtractMoney, padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 import { cn } from '@/lib/utils';
 
@@ -76,7 +76,7 @@ const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayForm
             type="button"
             variant="secondary"
             className="min-h-11 px-3.5 text-base font-normal"
-            onClick={() => change({ amount: trimAmount(value) })}
+            onClick={() => change({ amount: padAmount(value) })}
           >
             {value === item.remaining ? 'Full amount' : 'Due this payday'}
             <span className="font-medium tabular-nums">{formatPeso(value)}</span>

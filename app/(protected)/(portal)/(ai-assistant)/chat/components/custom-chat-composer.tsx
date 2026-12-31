@@ -53,7 +53,7 @@ const CustomChatComposer = ({
     event?.preventDefault();
     if (isPending) return;
 
-    const parsed = askSchema.safeParse({ text, image, isScoldingOn: 'true' });
+    const parsed = askSchema.safeParse({ text, image });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? null);
       return;

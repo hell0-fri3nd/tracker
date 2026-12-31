@@ -6,14 +6,12 @@ import { usePathname } from 'next/navigation';
 import { getNavCurrent } from '@/lib/page-trail';
 import { cn } from '@/lib/utils';
 
+import type { NavItem } from './nav-items';
 import { SIDE_STATE_CLASSES } from './nav-state-classes';
 
-type CustomNavSubLinkProps = {
-  href: string;
-  label: string;
-};
+type CustomNavSubLinkProps = NavItem;
 
-const CustomNavSubLink = ({ href, label }: CustomNavSubLinkProps) => {
+const CustomNavSubLink = ({ href, label, Icon }: CustomNavSubLinkProps) => {
   const current = getNavCurrent(href, usePathname(), 'sidebar');
 
   return (
@@ -21,10 +19,11 @@ const CustomNavSubLink = ({ href, label }: CustomNavSubLinkProps) => {
       href={href}
       aria-current={current}
       className={cn(
-        'flex min-h-11 items-center rounded-lg px-3 text-base whitespace-nowrap transition-colors motion-reduce:transition-none',
+        'flex min-h-11 items-center gap-3 rounded-lg px-3 text-base whitespace-nowrap transition-colors motion-reduce:transition-none',
         SIDE_STATE_CLASSES[current ? 'active' : 'inactive'],
       )}
     >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
       {label}
     </Link>
   );

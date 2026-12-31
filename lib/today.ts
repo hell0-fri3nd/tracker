@@ -1,3 +1,10 @@
-const SAMPLE_TODAY = '2026-12-18';
+const TIME_ZONE = 'Asia/Manila';
 
-export const getToday = (): string => SAMPLE_TODAY;
+const dateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export const getToday = (): string => dateFormat.format(new Date());

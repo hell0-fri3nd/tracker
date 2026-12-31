@@ -1,6 +1,16 @@
 import 'server-only';
 
 import {
+  type AuditEvent,
+  listChanges,
+  listValues,
+  openAudit,
+  recordDenied,
+} from '@/app/(protected)/(portal)/(finances)/audit/interface';
+import {
+  type BudgetKey,
+  budgetKeySchema,
+  type Category,
   type CategoryKind,
   getLastCutoff,
   listCategories,
@@ -9,13 +19,14 @@ import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/i
 import { isLog, listTransferIds } from '@/lib/adjustment';
 import { addDays, monthOf } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
-import { createId } from '@/lib/id';
 import type { AdditionRow, DeductionRow } from '@/lib/ledger';
 import { addMoney, compareMoney, formatPeso, subtractMoney } from '@/lib/money';
-import { ledgerStore } from '@/lib/sample-ledger';
+import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
+import { db } from '@/prisma/db';
 
 import { walletService } from '../accounts/service';
+import { toDatedOn } from '../lib/dated-on';
 import {
   type CreateExpense,
   type CreateTransfer,
@@ -28,11 +39,101 @@ import {
   type UsualItem,
 } from './schemas';
 
+export const LEFTOVER_NAME = 'Left from last pay period';
+
+export type LogRows = { deductions: DeductionRow[]; additions: AdditionRow[] };
+
 const USUAL_DAYS = 30;
 const USUAL_COUNT = 4;
 const USUAL_MIN_TIMES = 3;
 
+const GONE_MESSAGE = 'This expense no longer exists. Refresh the page.';
+
 type Target = Pick<DeductionRow, 'budgetId' | 'categoryId' | 'targetAmount' | 'name'>;
+
+type TransactionRow = {
+  id: string;
+  walletId: string | null;
+  budget: BudgetKey | null;
+  budgetId: string | null;
+  name: string;
+  description: string | null;
+  targetAmount: string;
+  amount: string;
+  createdAt: Date;
+};
+
+type Columns = { budget: BudgetKey | null; budgetId: string | null };
+
+const isNegative = (amount: string): boolean => compareMoney(amount, '0') < 0;
+
+const negate = (amount: string): string => subtractMoney('0', amount);
+
+const loadRows = async (userId: string): Promise<TransactionRow[]> =>
+  db.orm.finances.Transaction.where({ userId })
+    .select(
+      'id',
+      'walletId',
+      'budget',
+      'budgetId',
+      'name',
+      'description',
+      'targetAmount',
+      'amount',
+      'createdAt',
+    )
+    .orderBy([(row) => row.createdAt.asc(), (row) => row.id.asc()])
+    .all();
+
+const pairTransfers = (rows: TransactionRow[]): Map<string, string> => {
+  const pairs = new Map<string, string>();
+  for (const group of Map.groupBy(rows, ({ createdAt }) => createdAt.getTime()).values()) {
+    const taken = new Set<string>();
+    for (const out of group.filter(({ amount }) => isNegative(amount))) {
+      const into = group.find(
+        (row) =>
+          !taken.has(row.id) &&
+          !isNegative(row.amount) &&
+          compareMoney(row.amount, negate(out.amount)) === 0,
+      );
+      if (!into) continue;
+      taken.add(into.id);
+      pairs.set(into.id, out.id);
+    }
+  }
+  return pairs;
+};
+
+const toLedgerRow = (row: TransactionRow): DeductionRow => ({
+  id: row.id,
+  walletId: row.walletId ?? '',
+  incomeId: null,
+  budgetId: row.budgetId === null ? row.budget : null,
+  categoryId: row.budgetId,
+  name: row.name,
+  description: row.description,
+  targetAmount: row.targetAmount,
+  amount: isNegative(row.amount) ? negate(row.amount) : row.amount,
+  datedOn: toDatedOn(row.createdAt),
+  schedule: 'once',
+});
+
+const toLogRows = (rows: TransactionRow[], openingIds: Set<string>): LogRows => {
+  const used = rows.filter(({ id }) => !openingIds.has(id));
+  const pairs = pairTransfers(used);
+  return {
+    deductions: used.filter(({ amount }) => isNegative(amount)).map(toLedgerRow),
+    additions: used
+      .filter(({ amount }) => !isNegative(amount))
+      .map((row) => ({ ...toLedgerRow(row), deductionId: pairs.get(row.id) ?? null })),
+  };
+};
+
+const readLogRows = async (): Promise<LogRows> => {
+  const userId = await requireUser();
+  const [rows, openingIds] = await Promise.all([loadRows(userId), walletService.listOpeningIds()]);
+  return toLogRows(rows, openingIds);
+};
 
 const findTarget = async (
   budgetId: string | null,
@@ -62,64 +163,23 @@ const findTarget = async (
   return { budgetId, categoryId, targetAmount: '0.00', name: budget.name };
 };
 
+const toColumns = (target: Target, categories: Category[]): Columns => {
+  if (target.categoryId !== null) {
+    const category = categories.find(({ id }) => id === target.categoryId);
+    if (!category) throw new AppError('Choose a category', { categoryId: 'Choose a category' });
+    return { budget: category.budgetId, budgetId: category.id };
+  }
+  const budget = budgetKeySchema.nullable().safeParse(target.budgetId);
+  if (!budget.success) throw new AppError('Choose a budget', { budgetId: 'Choose a budget' });
+  return { budget: budget.data, budgetId: null };
+};
+
 const assertWallets = async (fields: Record<string, string>): Promise<void> => {
   const ids = new Set((await walletService.list()).map(({ id }) => id));
   for (const [field, id] of Object.entries(fields)) {
     if (!ids.has(id)) throw new AppError('Choose a wallet', { [field]: 'Choose a wallet' });
   }
 };
-
-const buildTransfer = (
-  {
-    fromWalletId,
-    toWalletId,
-    amount,
-    datedOn,
-    description = null,
-  }: Omit<CreateTransfer, 'budgetId' | 'categoryId' | 'description'> & {
-    description?: string | null;
-  },
-  target: Target,
-  extras: Partial<Pick<AdditionRow, 'incomeId' | 'schedule'>> = {},
-): { deduction: DeductionRow; addition: AdditionRow } => {
-  const shared = {
-    name: target.name,
-    description,
-    amount,
-    datedOn,
-    incomeId: null,
-    schedule: 'once',
-  } as const;
-  const deduction: DeductionRow = {
-    ...shared,
-    id: createId(),
-    walletId: fromWalletId,
-    budgetId: null,
-    categoryId: null,
-    targetAmount: '0.00',
-  };
-  return {
-    deduction,
-    addition: {
-      ...shared,
-      ...target,
-      ...extras,
-      id: createId(),
-      walletId: toWalletId,
-      deductionId: deduction.id,
-    },
-  };
-};
-
-const saveTransfer = async (rows: {
-  deduction: DeductionRow;
-  addition: AdditionRow;
-}): Promise<void> =>
-  ledgerStore.write((ledger) => ({
-    ...ledger,
-    deductions: [...ledger.deductions, rows.deduction],
-    additions: [...ledger.additions, rows.addition],
-  }));
 
 const assertPayment = async (
   id: string,
@@ -128,7 +188,7 @@ const assertPayment = async (
   const category = (await listCategories()).find((row) => row.id === input.categoryId);
   if (category?.kind !== 'debt' || category.totalAmount === null) return;
 
-  const { deductions } = await ledgerStore.read();
+  const { deductions } = await readLogRows();
   const paid = deductions
     .filter((row) => row.categoryId === category.id && row.id !== id)
     .map(({ amount }) => amount);
@@ -151,11 +211,126 @@ const KIND_BY_CATEGORY = {
   goal: 'expense',
 } as const satisfies Record<CategoryKind, LogEntry['kind']>;
 
-const buildExpense = async (id: string, input: CreateExpense): Promise<DeductionRow> => {
+const TYPE_BY_KIND = {
+  expense: 'Expense',
+  payment: 'Payment',
+  transfer: 'Move',
+} as const satisfies Record<LogEntry['kind'], string>;
+
+type ExpenseFields = Columns & {
+  type: string;
+  walletId: string;
+  name: string;
+  description: string | null;
+  targetAmount: string;
+  amount: string;
+};
+
+const buildExpense = async (
+  id: string | null,
+  input: Omit<CreateExpense, 'datedOn'>,
+): Promise<ExpenseFields> => {
   await assertWallets({ walletId: input.walletId });
-  await assertPayment(id, input);
-  const target = await findTarget(input.budgetId, input.categoryId);
-  return { ...input, ...target, name: input.name || target.name, id, incomeId: null, schedule: 'once' };
+  await assertPayment(id ?? '', input);
+  const [target, categories] = await Promise.all([
+    findTarget(input.budgetId, input.categoryId),
+    listCategories(),
+  ]);
+  const category = categories.find(({ id: categoryId }) => categoryId === target.categoryId);
+  const kind = category ? KIND_BY_CATEGORY[category.kind] : 'expense';
+  return {
+    ...toColumns(target, categories),
+    type: TYPE_BY_KIND[kind],
+    walletId: input.walletId,
+    name: input.name || target.name,
+    description: input.description,
+    targetAmount: target.targetAmount,
+    amount: negate(input.amount),
+  };
+};
+
+const insertExpense = async (
+  userId: string,
+  fields: ExpenseFields,
+  event: Pick<AuditEvent, 'action' | 'description'>,
+): Promise<void> => {
+  const audit = await openAudit();
+  await db.transaction(async (tx) => {
+    const row = await tx.orm.finances.Transaction.select('id').create({
+      userId,
+      createdBy: userId,
+      ...fields,
+    });
+    await audit(
+      {
+        ...event,
+        category: 'created',
+        targetType: 'transactions',
+        targetId: row.id,
+        targetLabel: fields.name,
+        changes: listValues(fields, 'after'),
+      },
+      tx,
+    );
+  });
+};
+
+const saveTransfer = async (
+  userId: string,
+  input: Pick<CreateTransfer, 'fromWalletId' | 'toWalletId' | 'amount'> & {
+    description: string | null;
+  },
+  target: Target,
+  event: Pick<AuditEvent, 'action' | 'description'>,
+): Promise<void> => {
+  const categories = target.categoryId === null ? [] : await listCategories();
+  const columns = toColumns(target, categories);
+  const audit = await openAudit();
+  await db.transaction(async (tx) => {
+    const out = await tx.orm.finances.Transaction.select('id').create({
+      userId,
+      createdBy: userId,
+      type: TYPE_BY_KIND.transfer,
+      walletId: input.fromWalletId,
+      budget: null,
+      budgetId: null,
+      name: target.name,
+      description: input.description,
+      amount: negate(input.amount),
+    });
+    await tx.orm.finances.Transaction.select('id').create({
+      userId,
+      createdBy: userId,
+      type: TYPE_BY_KIND.transfer,
+      walletId: input.toWalletId,
+      ...columns,
+      name: target.name,
+      description: input.description,
+      targetAmount: target.targetAmount,
+      amount: input.amount,
+    });
+    await audit(
+      {
+        ...event,
+        category: 'created',
+        targetType: 'transactions',
+        targetId: out.id,
+        targetLabel: target.name,
+        changes: listValues(
+          {
+            fromWalletId: input.fromWalletId,
+            toWalletId: input.toWalletId,
+            budget: columns.budget,
+            budgetId: columns.budgetId,
+            amount: input.amount,
+            description: input.description,
+          },
+          'after',
+        ),
+      },
+      tx,
+    );
+  });
 };
 
 const findRecentWalletId = async (): Promise<string> => {
@@ -177,10 +352,26 @@ const isInCategories = (log: LogEntry, categoryIds?: string[]): boolean =>
 const isInWallet = (log: LogEntry, wallet?: string): boolean =>
   !wallet || log.walletId === wallet || log.toWalletId === wallet;
 
+const findExpense = async (userId: string, id: string): Promise<DeductionRow> => {
+  const { deductions, additions } = toLogRows(
+    await loadRows(userId),
+    await walletService.listOpeningIds(),
+  );
+  const row = deductions.find((old) => old.id === id);
+  const isTransfer = additions.some(({ deductionId }) => deductionId === id);
+  if (!row || isTransfer) {
+    await recordDenied({ targetType: 'transactions', targetId: id });
+    throw new AppError(GONE_MESSAGE);
+  }
+  return row;
+};
+
 export const logService = {
+  readRows: readLogRows,
+
   list: async (filters: LogQuery = {}): Promise<LogEntry[]> => {
     const [ledger, budgets, categories, wallets] = await Promise.all([
-      ledgerStore.read(),
+      readLogRows(),
       listBudgets(),
       listCategories(),
       walletService.list(),
@@ -229,16 +420,14 @@ export const logService = {
             log.walletName,
             log.toWalletName,
             log.description,
-          ].some(
-            (text) => text?.toLowerCase().includes(search),
-          ),
+          ].some((text) => text?.toLowerCase().includes(search)),
       )
       .reverse()
       .toSorted((a, b) => b.datedOn.localeCompare(a.datedOn));
   },
 
   listMonths: async (): Promise<string[]> => {
-    const { deductions, additions } = await ledgerStore.read();
+    const { deductions, additions } = await readLogRows();
     const transferIds = listTransferIds(additions);
     const months = deductions
       .filter((row) => isLog(row, transferIds))
@@ -247,8 +436,8 @@ export const logService = {
   },
 
   listUsual: async (): Promise<UsualItem[]> => {
-    const since = addDays(getToday(), -USUAL_DAYS);
     const [logs, categories] = await Promise.all([logService.list(), listCategories()]);
+    const since = addDays(getToday(), -USUAL_DAYS);
     const billIds = new Set(categories.filter(({ kind }) => kind === 'bill').map(({ id }) => id));
     const recent = logs.filter(
       ({ kind, datedOn, categoryId }) =>
@@ -271,55 +460,128 @@ export const logService = {
   },
 
   create: async (input: CreateExpense): Promise<void> => {
-    const row = await buildExpense(createId(), input);
-    await ledgerStore.write((ledger) => ({ ...ledger, deductions: [...ledger.deductions, row] }));
+    const userId = await requireUser();
+    await insertExpense(userId, await buildExpense(null, input), {
+      action: 'transaction.create',
+      description: 'Recorded an expense',
+    });
   },
 
   update: async ({ id, ...input }: UpdateExpense): Promise<void> => {
-    const { deductions, additions } = await ledgerStore.read();
-    const isExpense =
-      deductions.some((old) => old.id === id && old.incomeId === null) &&
-      !additions.some(({ deductionId }) => deductionId === id);
-    if (!isExpense) throw new AppError('This expense no longer exists. Refresh the page.');
-
-    const row = await buildExpense(id, input);
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      deductions: ledger.deductions.map((old) => (old.id === id ? row : old)),
-    }));
+    const userId = await requireUser();
+    await findExpense(userId, id);
+    const fields = await buildExpense(id, input);
+    const audit = await openAudit();
+    const isSaved = await db.transaction(async (tx) => {
+      const before = await tx.orm.finances.Transaction.where({ userId, id })
+        .select(
+          'type',
+          'walletId',
+          'budget',
+          'budgetId',
+          'name',
+          'description',
+          'targetAmount',
+          'amount',
+        )
+        .first();
+      if (!before) return false;
+      await tx.orm.finances.Transaction.where({ userId, id }).select('id').updateFirst(fields);
+      await audit(
+        {
+          action: 'transaction.update',
+          category: 'updated',
+          description: 'Changed an expense',
+          targetType: 'transactions',
+          targetId: id,
+          targetLabel: fields.name,
+          changes: listChanges(before, fields),
+        },
+        tx,
+      );
+      return true;
+    });
+    if (!isSaved) throw new AppError(GONE_MESSAGE);
   },
 
   remove: async ({ id }: { id: string }): Promise<void> => {
-    const { deductions, additions } = await ledgerStore.read();
+    const userId = await requireUser();
+    const { deductions, additions } = toLogRows(
+      await loadRows(userId),
+      await walletService.listOpeningIds(),
+    );
     const row = deductions.find((old) => old.id === id);
     if (!row || !isLog(row, listTransferIds(additions))) {
-      throw new AppError('This expense no longer exists. Refresh the page.');
+      await recordDenied({ targetType: 'transactions', targetId: id });
+      throw new AppError(GONE_MESSAGE);
     }
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      deductions: ledger.deductions.filter((old) => old.id !== id),
-      additions: ledger.additions.filter((old) => old.deductionId !== id),
-    }));
+    const ids = [
+      id,
+      ...additions.filter(({ deductionId }) => deductionId === id).map((addition) => addition.id),
+    ];
+    const audit = await openAudit();
+    await db.transaction(async (tx) => {
+      await tx.orm.finances.Transaction.where({ userId })
+        .where((transaction) => transaction.id.in(ids))
+        .deleteAll();
+      await audit(
+        {
+          action: 'transaction.delete',
+          category: 'deleted',
+          description: ids.length > 1 ? 'Removed a transfer' : 'Removed an expense',
+          targetType: 'transactions',
+          targetId: id,
+          targetLabel: row.name,
+          changes: listValues(
+            {
+              walletId: row.walletId,
+              budgetId: row.budgetId,
+              categoryId: row.categoryId,
+              name: row.name,
+              description: row.description,
+              amount: row.amount,
+              datedOn: row.datedOn,
+            },
+            'before',
+          ),
+        },
+        tx,
+      );
+    });
   },
 
-  payDebt: async ({ walletId, ...input }: PayDebt): Promise<void> => {
+  payDebt: async ({ walletId, budgetId, ...input }: PayDebt): Promise<void> => {
+    const userId = await requireUser();
+    const budget = budgetKeySchema.safeParse(budgetId);
+    if (!budget.success) {
+      const message = 'Choose the budget the money comes from.';
+      throw new AppError(message, { budgetId: message });
+    }
     const fromWalletId = walletId ?? (await findRecentWalletId());
-    const row = await buildExpense(createId(), {
-      ...input,
-      name: '',
-      description: null,
-      datedOn: getToday(),
-      walletId: fromWalletId,
-    });
-    await ledgerStore.write((ledger) => ({ ...ledger, deductions: [...ledger.deductions, row] }));
+    await insertExpense(
+      userId,
+      await buildExpense(null, {
+        ...input,
+        budgetId: budget.data,
+        name: '',
+        description: null,
+        walletId: fromWalletId,
+      }),
+      { action: 'transaction.pay_debt', description: 'Paid a debt' },
+    );
   },
 
   transfer: async (input: CreateTransfer): Promise<void> => {
+    const userId = await requireUser();
     await assertWallets({ fromWalletId: input.fromWalletId, toWalletId: input.toWalletId });
-    await saveTransfer(buildTransfer(input, await findTarget(input.budgetId, input.categoryId)));
+    await saveTransfer(userId, input, await findTarget(input.budgetId, input.categoryId), {
+      action: 'transaction.transfer',
+      description: 'Moved money between wallets',
+    });
   },
 
-  moveLeftover: async ({ incomeId, isEveryPayday, ...input }: MoveLeftover): Promise<void> => {
+  moveLeftover: async ({ incomeId, ...input }: MoveLeftover): Promise<void> => {
+    const userId = await requireUser();
     const last = await getLastCutoff();
     if (!last || last.incomeId !== incomeId || compareMoney(last.left, '0') <= 0) {
       throw new AppError('Nothing is left from last pay period. Refresh the page.');
@@ -330,11 +592,10 @@ export const logService = {
     }
     await assertWallets({ fromWalletId: input.fromWalletId, toWalletId: input.toWalletId });
     await saveTransfer(
-      buildTransfer(
-        { ...input, datedOn: getToday() },
-        { budgetId: null, categoryId: null, targetAmount: '0.00', name: 'Left from last pay period' },
-        { incomeId, schedule: isEveryPayday ? 'monthly' : 'once' },
-      ),
+      userId,
+      { ...input, description: null },
+      { budgetId: null, categoryId: null, targetAmount: '0.00', name: LEFTOVER_NAME },
+      { action: 'transaction.move_leftover', description: 'Moved money left from last pay period' },
     );
   },
 };

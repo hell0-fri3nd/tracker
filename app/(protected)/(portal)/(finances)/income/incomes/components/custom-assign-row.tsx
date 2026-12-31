@@ -2,7 +2,7 @@
 
 import { getErrorId } from '@/components/custom/field-ids';
 import { Input } from '@/components/ui/input';
-import { handleAmountChange, handlePercentChange } from '@/lib/number-input';
+import { formatAmountInput, handleAmountBlur, handleAmountChange, handlePercentChange } from '@/lib/number-input';
 
 type CustomAssignRowProps = {
   id: string;
@@ -60,9 +60,10 @@ const CustomAssignRow = ({
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"
-          value={amount}
+          value={formatAmountInput(amount)}
           className="min-h-12 rounded-xl pr-3 pl-8 text-right text-base tabular-nums md:text-base"
           onChange={(event) => handleAmountChange(event, amount, onAmountChange)}
+          onBlur={() => handleAmountBlur(amount, onAmountChange)}
         />
       </div>
     </div>

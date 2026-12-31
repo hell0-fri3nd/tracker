@@ -1,14 +1,22 @@
 import { z } from 'zod';
 
+import { BUDGET_KEYS, type BudgetKey, budgetKeySchema } from '@/lib/budget-keys';
 import { nameSchema } from '@/lib/form';
 import { iconNameSchema } from '@/lib/icon-names';
 import { amountSchema, amountTextSchema, moneyOrZeroSchema } from '@/lib/money';
 
-export const BUDGET_COUNT = 5;
+export { BUDGET_KEYS, budgetKeySchema, type BudgetKey };
+
+export const BUDGET_COUNT = BUDGET_KEYS.length;
 
 export const splitModeSchema = z.enum(['percent', 'manual']);
 
 export type SplitMode = z.infer<typeof splitModeSchema>;
+
+const KEEP_BUDGETS = 'Keep the five budgets: Offering, Savings, Expenses, Wants and Debts. Refresh the page';
+
+const hasEachBudget = (rows: { id: BudgetKey }[]): boolean =>
+  new Set(rows.map(({ id }) => id)).size === BUDGET_COUNT;
 
 const percentSchema = z
   .number('Enter 0 to 100')
@@ -25,7 +33,7 @@ const typedPercentSchema = z
 export const budgetListSchema = z.enum(['additions', 'deductions']);
 
 export const budgetSchema = z.object({
-  id: z.uuid(),
+  id: budgetKeySchema,
   name: nameSchema,
   icon: iconNameSchema,
   list: budgetListSchema,
@@ -63,11 +71,11 @@ const parseShare = (
 };
 
 const setupShareSchema = z
-  .object({ id: z.string().min(1).max(40), name: nameSchema, ...shareFields })
+  .object({ id: budgetKeySchema, name: nameSchema, ...shareFields })
   .transform(({ id, name, ...share }, ctx) => ({ id, name, ...parseShare(share, ctx) }));
 
 const draftShareSchema = z
-  .object({ id: z.uuid(), ...shareFields })
+  .object({ id: budgetKeySchema, ...shareFields })
   .transform(({ id, ...share }, ctx) => ({ id, ...parseShare(share, ctx) }));
 
 export const setupPlanSchema = z.object({
@@ -82,15 +90,16 @@ export type SetupPlan = z.infer<typeof setupPlanSchema>;
 
 export const splitDraftSchema = z.object({
   mode: splitModeSchema,
-  budgets: z.array(draftShareSchema).length(BUDGET_COUNT),
+  budgets: z.array(draftShareSchema).length(BUDGET_COUNT).refine(hasEachBudget, KEEP_BUDGETS),
 });
 
 export const updateSplitSchema = z
   .object({
     mode: splitModeSchema,
     budgets: z
-      .array(z.object({ id: z.uuid(), value: z.string().trim().max(40) }))
-      .length(BUDGET_COUNT),
+      .array(z.object({ id: budgetKeySchema, value: z.string().trim().max(40) }))
+      .length(BUDGET_COUNT)
+      .refine(hasEachBudget, KEEP_BUDGETS),
   })
   .transform(({ mode, budgets }, ctx) => {
     const shares = budgets.map(({ id, value }, position) => {

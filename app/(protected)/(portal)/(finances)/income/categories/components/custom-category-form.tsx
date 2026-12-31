@@ -16,10 +16,13 @@ import {
   CATEGORY_KIND_COPY,
   type CategoryDraft,
   describeKind,
+  hasRepeatChoice,
   KIND_ICONS,
+  SET_AMOUNT_HINT,
 } from '../lib/category-draft';
 import { type CategoryKind, categoryKindSchema, createCategorySchema } from '../schemas';
 import CustomCategoryName from './custom-category-name';
+import CustomRepeatChoice from './custom-repeat-choice';
 
 const KIND_OPTIONS = categoryKindSchema.options.map((value) => ({
   value,
@@ -52,7 +55,7 @@ const CustomCategoryForm = ({
     onSaved,
   });
   const copy = CATEGORY_KIND_COPY[draft.kind];
-  const isBill = draft.kind === 'bill';
+  const isAmountShown = hasRepeatChoice(draft.kind);
 
   const handleKind = (kind: CategoryKind) => {
     const isIconUntouched = draft.icon === KIND_ICONS[draft.kind];
@@ -65,7 +68,7 @@ const CustomCategoryForm = ({
       label={copy.amountLabel}
       value={draft.amount}
       error={errors.amount}
-      hint="This amount is part of the budget, not extra money."
+      hint={SET_AMOUNT_HINT}
       onChange={(amount) => change({ amount })}
     />
   );
@@ -96,11 +99,11 @@ const CustomCategoryForm = ({
           onChange={(totalAmount) => change({ totalAmount })}
         />
       ) : null}
-      {isBill ? amountField : null}
+      {isAmountShown ? amountField : null}
       <CustomMoreDetails
-        label={isBill ? 'Type' : 'Type and amount'}
+        label={isAmountShown ? 'Type' : 'Type and amount'}
         preview={describeKind(draft)}
-        hasError={Boolean(errors.kind || (errors.amount && !isBill))}
+        hasError={Boolean(errors.kind || (errors.amount && !isAmountShown))}
       >
         <CustomChoiceChips
           id={`${id}-kind`}
@@ -110,8 +113,15 @@ const CustomCategoryForm = ({
           error={errors.kind}
           onChange={handleKind}
         />
-        {isBill ? null : amountField}
+        {isAmountShown ? null : amountField}
       </CustomMoreDetails>
+      {hasRepeatChoice(draft.kind) ? (
+        <CustomRepeatChoice
+          id={`${id}-repeat`}
+          isEveryPayday={draft.isEveryPayday}
+          onChange={(isEveryPayday) => change({ isEveryPayday })}
+        />
+      ) : null}
       {secondaryAction ? (
         <div className="flex items-center gap-3">
           {secondaryAction}

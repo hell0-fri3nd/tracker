@@ -1,4 +1,4 @@
-import { formatPeso, formatWholePeso, multiplyPercent } from '@/lib/money';
+import { formatPeso, multiplyPercent } from '@/lib/money';
 
 import type { ReadyForecast } from '../schemas';
 
@@ -13,7 +13,7 @@ const CustomForecastSteps = ({ forecast }: CustomForecastStepsProps) => {
     { label: 'Spent so far', amount: spent },
     { label: 'Bills still due', amount: billsDue },
     {
-      label: `Everyday spending, ${formatWholePeso(perDay)} a day for ${daysLeft} ${dayWord}`,
+      label: `Everyday spending, ${formatPeso(perDay)} a day for ${daysLeft} ${dayWord}`,
       amount: multiplyPercent(perDay, daysLeft * 100),
     },
   ];
@@ -40,7 +40,7 @@ const CustomForecastSteps = ({ forecast }: CustomForecastStepsProps) => {
       </dl>
       {keepTo ? (
         <p className="text-base">
-          Keep to {formatWholePeso(keepTo)} a day and you finish within budget.
+          Keep to {formatPeso(keepTo)} a day and you finish within budget.
         </p>
       ) : null}
       <p className="text-sm text-muted-foreground">

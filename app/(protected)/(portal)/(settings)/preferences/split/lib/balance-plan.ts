@@ -1,4 +1,4 @@
-import { addMoney, compareMoney, percentOf, subtractMoney, trimAmount } from '@/lib/money';
+import { addMoney, compareMoney, percentOf, subtractMoney, padAmount } from '@/lib/money';
 
 import type { SplitMode } from '../schemas';
 import { getPlanTotals, type PlanDraftRow } from './plan-draft';
@@ -57,7 +57,7 @@ const balanceByPesos = (
 ): PlanDraftRow[] => {
   if (compareMoney(takeHome, '0') <= 0) return changed;
   const rest = subtractMoney(takeHome, getOthersPesos(changed, takeHome, balancingId));
-  const amount = compareMoney(rest, '0') < 0 ? '0' : trimAmount(rest);
+  const amount = compareMoney(rest, '0') < 0 ? '0' : padAmount(rest);
   return changed.map((row) => (row.id === balancingId ? { ...row, amount, isTyped: true } : row));
 };
 
@@ -76,12 +76,16 @@ export const changePlan = (
   return balanceByPercent(changed, takeHome, balancingId);
 };
 
+const MANUAL_TIP = 'Typing a peso amount switches the split to Manual.';
+
 export const describeBalancing = (
   rows: { id: string; name: string }[],
   mainId: string | undefined,
+  mode: SplitMode,
 ): string | null => {
   const main = rows.find(({ id }) => id === mainId);
   const next = main && rows.find(({ id }) => id === getBalancingId(rows, main.id, main.id));
   if (!main?.name || !next?.name) return null;
-  return `When you change a budget, ${main.name} takes the difference. When you change ${main.name}, ${next.name} takes it.`;
+  const balancing = `${main.name} adjusts so everything adds up. If you change ${main.name}, ${next.name} adjusts instead.`;
+  return mode === 'percent' ? `${balancing} ${MANUAL_TIP}` : balancing;
 };

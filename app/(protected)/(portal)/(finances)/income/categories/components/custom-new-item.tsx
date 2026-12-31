@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import CustomNewItemButton from '@/components/custom/custom-new-item-button';
 
 import { createCategory } from '../actions';
-import { createCategoryDraft } from '../lib/category-draft';
+import { type BudgetShare, createCategoryDraft } from '../lib/category-draft';
 import type { CategoryKind } from '../schemas';
 import CustomItemForm, { type ItemFormMode } from './custom-item-form';
 
@@ -17,9 +17,17 @@ type CustomNewItemProps = {
   kind?: CategoryKind;
   label: string;
   title: string;
+  share?: BudgetShare;
 };
 
-const CustomNewItem = ({ budgetId, mode, kind = 'regular', label, title }: CustomNewItemProps) => {
+const CustomNewItem = ({
+  budgetId,
+  mode,
+  kind = 'regular',
+  label,
+  title,
+  share,
+}: CustomNewItemProps) => {
   const fieldId = useId();
 
   return (
@@ -34,6 +42,7 @@ const CustomNewItem = ({ budgetId, mode, kind = 'regular', label, title }: Custo
           initial={createCategoryDraft(budgetId, kind)}
           action={createCategory}
           submitLabel={`Save ${mode === 'debt' ? 'debt' : 'category'}`}
+          share={share}
           onSaved={({ name }) => {
             toast.success(`${name} added`);
             close();

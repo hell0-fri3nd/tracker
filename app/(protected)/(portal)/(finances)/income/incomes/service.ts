@@ -1,20 +1,30 @@
 import 'server-only';
 
+import {
+  type AuditRecorder,
+  listChanges,
+  listValues,
+  openAudit,
+  recordDenied,
+} from '@/app/(protected)/(portal)/(finances)/audit/interface';
 import { listWallets } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import {
+  BUDGET_KEYS,
   type Budget,
+  type BudgetKey,
   listBudgets,
 } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import { divideTakeHome } from '@/lib/divide-take-home';
 import { AppError } from '@/lib/errors';
 import { createId } from '@/lib/id';
-import type { AllocationRow, DeductionRow, IncomeRow, Ledger } from '@/lib/ledger';
-import { addMoney, subtractMoney } from '@/lib/money';
+import type { AllocationRow, DeductionRow, IncomeRow } from '@/lib/ledger';
+import { addMoney, compareMoney, subtractMoney } from '@/lib/money';
 import { canShareDate, getPaydayAfter, getPaydayOnOrBefore } from '@/lib/paydays';
-import { ledgerStore } from '@/lib/sample-ledger';
+import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
+import { db } from '@/prisma/db';
 
-import { offDaysStore } from './sample';
+import { isUniqueViolation } from '../lib/is-unique-violation';
 import {
   type AllocateIncome,
   type CreateIncome,
@@ -28,39 +38,256 @@ import {
   type UpdateIncome,
 } from './schemas';
 
+type IncomeKind = 'sahod' | 'recurring' | 'one_time';
+
 type Mandatory = { name: string; amount: string };
 
-const buildMandatory = (income: IncomeRow, deductions: Mandatory[]): DeductionRow[] =>
-  deductions.map(({ name, amount }) => ({
-    id: createId(),
-    walletId: income.walletId,
-    incomeId: income.id,
-    budgetId: null,
-    categoryId: null,
-    name,
-    description: null,
-    targetAmount: '0.00',
-    amount,
-    datedOn: income.receivedOn,
-    schedule: income.schedule,
-  }));
+type PaydayRow = IncomeRow & { kind: IncomeKind; isOn: boolean };
 
-const getTakeHome = (income: IncomeRow, deductions: Mandatory[]): string =>
+type TaxRow = { id: string; incomeId: string; name: string; amount: string };
+
+type SavedShare = { id: string; incomeId: string; budget: BudgetKey; amount: string };
+
+type PaydayRows = { incomes: PaydayRow[]; taxes: TaxRow[]; shares: SavedShare[] };
+
+export type PaydayLedger = {
+  incomes: IncomeRow[];
+  taxes: DeductionRow[];
+  allocations: AllocationRow[];
+};
+
+export type Writer = Pick<typeof db, 'orm'>;
+
+const MAX_PAYDAYS_MADE = 36;
+
+const SALARY_NAME = 'Salary';
+
+const PAYDAY_TAKEN_MESSAGE = 'You already have a payday on that day. Choose another day';
+
+const GONE_MESSAGE = 'This payday no longer exists. Refresh the page.';
+
+const toRow = (row: {
+  id: string;
+  walletId: string;
+  kind: IncomeKind;
+  name: string;
+  amount: string;
+  receivedOn: string;
+  dayOfMonth: number | null;
+  isOn: boolean;
+}): PaydayRow => ({
+  id: row.id,
+  walletId: row.walletId,
+  kind: row.kind,
+  name: row.name,
+  amount: row.amount,
+  receivedOn: row.receivedOn,
+  dayOfMonth: row.dayOfMonth,
+  isOn: row.isOn,
+  schedule: row.kind === 'one_time' ? 'once' : 'monthly',
+});
+
+const loadRows = async (userId: string): Promise<PaydayRows> => {
+  const [incomes, taxes, shares] = await Promise.all([
+    db.orm.finances.Income.where({ userId })
+      .select('id', 'walletId', 'kind', 'name', 'amount', 'receivedOn', 'dayOfMonth', 'isOn')
+      .orderBy([(row) => row.receivedOn.asc(), (row) => row.id.asc()])
+      .all(),
+    db.orm.finances.Tax.where({ userId })
+      .select('id', 'incomeId', 'name', 'amount')
+      .orderBy((row) => row.id.asc())
+      .all(),
+    db.orm.finances.Allocation.where({ userId })
+      .select('id', 'incomeId', 'budget', 'amount')
+      .orderBy((row) => row.id.asc())
+      .all(),
+  ]);
+  return { incomes: incomes.map(toRow), taxes, shares };
+};
+
+const listTaxes = (taxes: TaxRow[], incomeId: string): Mandatory[] =>
+  taxes
+    .filter((tax) => tax.incomeId === incomeId)
+    .map(({ name, amount }) => ({ name, amount }));
+
+const listDeductions = (
+  taxes: TaxRow[],
+  incomeId: string,
+): { id: string; name: string; amount: string }[] =>
+  taxes
+    .filter((tax) => tax.incomeId === incomeId)
+    .map(({ id, name, amount }) => ({ id, name, amount }));
+
+const getTakeHome = (income: Pick<IncomeRow, 'amount'>, deductions: Mandatory[]): string =>
   subtractMoney(income.amount, addMoney(...deductions.map(({ amount }) => amount)));
 
-const buildAllocations = (
-  incomeId: string,
-  takeHome: string,
-  shares: Pick<Budget, 'id' | 'percent' | 'amount'>[],
-): AllocationRow[] => {
-  const amounts = divideTakeHome(takeHome, shares);
-  return shares.map(({ id, percent }) => ({
-    id: createId(),
-    incomeId,
+const getShares = (takeHome: string, budgets: Budget[]): PaydayShare[] => {
+  const amounts = divideTakeHome(takeHome, budgets);
+  return budgets.map(({ id, name, percent }) => ({
     budgetId: id,
+    name,
     percent,
     amount: amounts.get(id) ?? '0.00',
   }));
+};
+
+const toPercent = (amount: string, takeHome: string): number | null =>
+  compareMoney(takeHome, '0') > 0
+    ? Math.round((Number(amount) / Number(takeHome)) * 10000) / 100
+    : null;
+
+const isSamePlan = (saved: SavedShare[], planned: PaydayShare[]): boolean =>
+  saved.length === planned.length &&
+  planned.every(({ budgetId, amount }) =>
+    saved.some((share) => share.budget === budgetId && compareMoney(share.amount, amount) === 0),
+  );
+
+const readShares = (
+  saved: SavedShare[],
+  incomeId: string,
+  takeHome: string,
+  budgets: Budget[],
+): PaydayShare[] => {
+  const own = saved.filter((share) => share.incomeId === incomeId);
+  if (own.length === 0) return getShares(takeHome, budgets);
+  return budgets.map(({ id, name, percent }) => {
+    const amount = own.find(({ budget }) => budget === id)?.amount ?? '0.00';
+    return {
+      budgetId: id,
+      name,
+      percent: percent === null ? null : toPercent(amount, takeHome),
+      amount,
+    };
+  });
+};
+
+const planShares = (
+  takeHome: string,
+  budgets: Budget[],
+): { budgetId: BudgetKey; amount: string }[] => {
+  const amounts = divideTakeHome(takeHome, budgets);
+  return budgets.map(({ id }) => ({ budgetId: id, amount: amounts.get(id) ?? '0.00' }));
+};
+
+const insertShares = async (
+  writer: Writer,
+  userId: string,
+  incomeId: string,
+  shares: { budgetId: BudgetKey; amount: string }[],
+): Promise<void> => {
+  for (const { budgetId, amount } of shares) {
+    await writer.orm.finances.Allocation.create({
+      userId,
+      createdBy: userId,
+      incomeId,
+      budget: budgetId,
+      amount: addMoney(amount),
+    });
+  }
+};
+
+const latestOf = (rows: PaydayRow[]): PaydayRow | null =>
+  rows.toSorted((a, b) => b.receivedOn.localeCompare(a.receivedOn))[0] ?? null;
+
+const listDefaults = (incomes: PaydayRow[]): PaydayRow[] =>
+  [
+    ...Map.groupBy(
+      incomes.filter(({ kind, dayOfMonth }) => kind === 'sahod' && dayOfMonth !== null),
+      ({ dayOfMonth }) => dayOfMonth,
+    ).values(),
+  ]
+    .flatMap((rows) => latestOf(rows) ?? [])
+    .toSorted((a, b) => (a.dayOfMonth ?? 0) - (b.dayOfMonth ?? 0));
+
+const listRepeating = (incomes: PaydayRow[]): PaydayRow[] =>
+  [
+    ...Map.groupBy(
+      incomes.filter(({ kind, dayOfMonth }) => kind !== 'one_time' && dayOfMonth !== null),
+      ({ kind, name, dayOfMonth }) => `${kind} ${name} ${dayOfMonth}`,
+    ).values(),
+  ].flatMap((rows) => latestOf(rows) ?? []);
+
+const keepPositive = (deductions: Mandatory[]): Mandatory[] =>
+  deductions.filter(({ amount }) => compareMoney(amount, '0') > 0);
+
+const insertPayday = async (
+  writer: Writer,
+  userId: string,
+  income: Omit<PaydayRow, 'id' | 'schedule' | 'isOn'>,
+  deductions: Mandatory[],
+  budgets: Budget[],
+): Promise<string> => {
+  const created = await writer.orm.finances.Income.create({
+    userId,
+    createdBy: userId,
+    walletId: income.walletId,
+    kind: income.kind,
+    name: income.name,
+    amount: income.amount,
+    receivedOn: income.receivedOn,
+    dayOfMonth: income.dayOfMonth,
+    isOn: true,
+  });
+  for (const { name, amount } of keepPositive(deductions)) {
+    await writer.orm.finances.Tax.create({
+      userId,
+      createdBy: userId,
+      incomeId: created.id,
+      name,
+      amount,
+    });
+  }
+  const takeHome = getTakeHome(income, keepPositive(deductions));
+  await insertShares(writer, userId, created.id, planShares(takeHome, budgets));
+  return created.id;
+};
+
+const makeNext = async (
+  userId: string,
+  from: PaydayRow,
+  deductions: Mandatory[],
+  budgets: Budget[],
+): Promise<PaydayRow | null> => {
+  const next = from.dayOfMonth === null ? null : getPaydayAfter(from.receivedOn, [from.dayOfMonth]);
+  if (!next) return null;
+  const made = { ...from, receivedOn: next.date };
+  const audit = await openAudit();
+  try {
+    await db.transaction(async (tx) => {
+      const id = await insertPayday(tx, userId, made, deductions, budgets);
+      await recordPayday(audit, tx, id, made, deductions, 'Made the next payday');
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return null;
+    throw error;
+  }
+  return made;
+};
+
+const makeDuePaydays = async (userId: string, rows: PaydayRows): Promise<boolean> => {
+  const today = getToday();
+  const due = listRepeating(rows.incomes).filter(
+    ({ isOn, receivedOn }) => isOn && receivedOn <= today,
+  );
+  let isMade = false;
+  if (due.length === 0) return isMade;
+  const budgets = await listBudgets();
+
+  for (const latest of due) {
+    const deductions = listTaxes(rows.taxes, latest.id);
+    let current: PaydayRow | null = latest;
+    for (let made = 0; made < MAX_PAYDAYS_MADE && current && current.receivedOn <= today; made += 1) {
+      current = await makeNext(userId, current, deductions, budgets);
+      if (current) isMade = true;
+    }
+  }
+  return isMade;
+};
+
+const readRows = async (userId: string): Promise<PaydayRows> => {
+  const rows = await loadRows(userId);
+  const isMade = await makeDuePaydays(userId, rows);
+  return isMade ? loadRows(userId) : rows;
 };
 
 const assertWallet = async (walletId: string): Promise<void> => {
@@ -69,72 +296,61 @@ const assertWallet = async (walletId: string): Promise<void> => {
   throw new AppError('Choose a wallet', { walletId: 'Choose a wallet' });
 };
 
-const redivide = (rows: AllocationRow[], incomeId: string, takeHome: string): AllocationRow[] => {
-  const own = rows.filter((row) => row.incomeId === incomeId);
-  const amounts = divideTakeHome(
-    takeHome,
-    own.map(({ id, percent, amount }) => ({ id, percent, amount })),
+const isUpcoming = (income: Pick<IncomeRow, 'receivedOn'>): boolean =>
+  income.receivedOn > getToday();
+
+const toTakenError = (error: unknown): unknown =>
+  isUniqueViolation(error)
+    ? new AppError(PAYDAY_TAKEN_MESSAGE, { day: PAYDAY_TAKEN_MESSAGE })
+    : error;
+
+const recordPayday = async (
+  audit: AuditRecorder,
+  writer: Writer,
+  id: string,
+  income: Omit<PaydayRow, 'id' | 'schedule' | 'isOn'>,
+  deductions: Mandatory[],
+  description: string,
+): Promise<void> =>
+  audit(
+    {
+      action: 'income.create',
+      category: 'created',
+      description,
+      targetType: 'incomes',
+      targetId: id,
+      targetLabel: income.name,
+      changes: listValues(
+        {
+          walletId: income.walletId,
+          kind: income.kind,
+          name: income.name,
+          amount: income.amount,
+          receivedOn: income.receivedOn,
+          dayOfMonth: income.dayOfMonth,
+          taxes: keepPositive(deductions).length,
+        },
+        'after',
+      ),
+    },
+    writer,
   );
-  return rows.map((row) =>
-    row.incomeId === incomeId ? { ...row, amount: amounts.get(row.id) ?? row.amount } : row,
-  );
-};
-
-const getShares = (
-  { allocations }: Ledger,
-  income: IncomeRow,
-  takeHome: string,
-  budgets: Budget[],
-): PaydayShare[] => {
-  const isFromPlan = income.receivedOn > getToday() && income.dayOfMonth !== null;
-  const rows = isFromPlan
-    ? buildAllocations(income.id, takeHome, budgets)
-    : allocations.filter((row) => row.incomeId === income.id);
-
-  return budgets.flatMap((budget) => {
-    const row = rows.find(({ budgetId }) => budgetId === budget.id);
-    return row
-      ? [{ budgetId: budget.id, name: budget.name, percent: row.percent, amount: row.amount }]
-      : [];
-  });
-};
-
-const listDefaults = (incomes: IncomeRow[]): IncomeRow[] =>
-  [
-    ...Map.groupBy(
-      incomes.filter(({ schedule, dayOfMonth }) => schedule === 'monthly' && dayOfMonth !== null),
-      ({ dayOfMonth }) => dayOfMonth,
-    ).values(),
-  ]
-    .flatMap((rows) => rows.toSorted((a, b) => b.receivedOn.localeCompare(a.receivedOn))[0] ?? [])
-    .toSorted((a, b) => (a.dayOfMonth ?? 0) - (b.dayOfMonth ?? 0));
-
-const isOffUpcoming = (income: IncomeRow, offDays: number[]): boolean =>
-  income.schedule === 'monthly' &&
-  income.dayOfMonth !== null &&
-  income.receivedOn > getToday() &&
-  offDays.includes(income.dayOfMonth);
-
-const PAYDAY_TAKEN_MESSAGE = 'You already have a payday on that day. Choose another day';
 
 export const incomeService = {
   listPaydays: async (): Promise<Payday[]> => {
-    const [ledger, budgets, wallets, offDays] = await Promise.all([
-      ledgerStore.read(),
+    const userId = await requireUser();
+    const [rows, budgets, wallets] = await Promise.all([
+      readRows(userId),
       listBudgets(),
       listWallets(),
-      offDaysStore.read(),
     ]);
     const walletNames = new Map(wallets.map(({ id, name }) => [id, name]));
 
-    return ledger.incomes
-      .filter((income) => !isOffUpcoming(income, offDays))
+    return rows.incomes
       .map((income): Payday => {
-        const deductions = ledger.deductions
-          .filter(({ incomeId }) => incomeId === income.id)
-          .map(({ id, name, amount }) => ({ id, name, amount }));
+        const deductions = listDeductions(rows.taxes, income.id);
         const takeHome = getTakeHome(income, deductions);
-        const shares = getShares(ledger, income, takeHome, budgets);
+        const shares = readShares(rows.shares, income.id, takeHome, budgets);
 
         return {
           id: income.id,
@@ -149,26 +365,21 @@ export const incomeService = {
           shares,
           unassigned: subtractMoney(takeHome, addMoney(...shares.map(({ amount }) => amount))),
           isDefault: income.schedule === 'monthly',
-          isUpcoming: income.receivedOn > getToday(),
+          isUpcoming: isUpcoming(income),
         };
       })
       .toSorted((a, b) => b.receivedOn.localeCompare(a.receivedOn));
   },
 
   listSetups: async (): Promise<PaydaySetup[]> => {
-    const [ledger, wallets, offDays] = await Promise.all([
-      ledgerStore.read(),
-      listWallets(),
-      offDaysStore.read(),
-    ]);
+    const userId = await requireUser();
+    const [rows, wallets] = await Promise.all([readRows(userId), listWallets()]);
     const walletNames = new Map(wallets.map(({ id, name }) => [id, name]));
 
-    return listDefaults(ledger.incomes).flatMap((income) => {
+    return listDefaults(rows.incomes).flatMap((income) => {
       const day = income.dayOfMonth;
       if (day === null) return [];
-      const deductions = ledger.deductions
-        .filter(({ incomeId }) => incomeId === income.id)
-        .map(({ id, name, amount }) => ({ id, name, amount }));
+      const deductions = listDeductions(rows.taxes, income.id);
       return [
         {
           id: income.id,
@@ -178,25 +389,138 @@ export const incomeService = {
           walletName: walletNames.get(income.walletId) ?? 'Wallet not available',
           deductions,
           takeHome: getTakeHome(income, deductions),
-          isOn: !offDays.includes(day),
+          isOn: income.isOn,
           nextDate: getPaydayAfter(getToday(), [day])?.date ?? getToday(),
         },
       ];
     });
   },
 
-  setOn: async ({ day, isOn }: PaydaySwitch): Promise<void> => {
-    const { incomes } = await ledgerStore.read();
-    if (!listDefaults(incomes).some(({ dayOfMonth }) => dayOfMonth === day)) {
-      throw new AppError('This payday no longer exists. Refresh the page.');
-    }
-    await offDaysStore.write((days) =>
-      isOn ? days.filter((offDay) => offDay !== day) : [...new Set([...days, day])],
+  readLedger: async (): Promise<PaydayLedger> => {
+    const userId = await requireUser();
+    const [rows, budgets] = await Promise.all([readRows(userId), listBudgets()]);
+    const today = getToday();
+
+    const taxes = rows.incomes.flatMap((income) =>
+      rows.taxes
+        .filter(({ incomeId }) => incomeId === income.id)
+        .map(
+          ({ id, name, amount }): DeductionRow => ({
+            id,
+            walletId: income.walletId,
+            incomeId: income.id,
+            budgetId: null,
+            categoryId: null,
+            name,
+            description: null,
+            targetAmount: '0.00',
+            amount,
+            datedOn: income.receivedOn,
+            schedule: income.schedule,
+          }),
+        ),
     );
+
+    const allocations = rows.incomes
+      .filter(({ receivedOn }) => receivedOn <= today)
+      .flatMap((income) => {
+        const takeHome = getTakeHome(income, listTaxes(rows.taxes, income.id));
+        return readShares(rows.shares, income.id, takeHome, budgets).map(
+          ({ budgetId, percent, amount }): AllocationRow => ({
+            id: createId(),
+            incomeId: income.id,
+            budgetId,
+            percent,
+            amount,
+          }),
+        );
+      });
+
+    const incomes = rows.incomes.map(
+      ({ id, walletId, name, amount, receivedOn, schedule, dayOfMonth }): IncomeRow => ({
+        id,
+        walletId,
+        name,
+        amount,
+        receivedOn,
+        schedule,
+        dayOfMonth,
+      }),
+    );
+
+    return { incomes, taxes, allocations };
+  },
+
+  findCurrentId: async (): Promise<string | null> => {
+    const userId = await requireUser();
+    const { incomes } = await readRows(userId);
+    const today = getToday();
+    const received = incomes.filter(({ receivedOn }) => receivedOn <= today);
+    return (latestOf(received) ?? incomes[0])?.id ?? null;
+  },
+
+  setOn: async ({ day, isOn }: PaydaySwitch): Promise<void> => {
+    const userId = await requireUser();
+    const { incomes, taxes } = await loadRows(userId);
+    const group = incomes.filter((row) => row.kind === 'sahod' && row.dayOfMonth === day);
+    const latest = latestOf(group);
+    if (!latest) throw new AppError(GONE_MESSAGE);
+
+    const audit = await openAudit();
+    const recordSwitch = async (writer: Writer, id: string, removed: number): Promise<void> =>
+      audit(
+        {
+          action: isOn ? 'income.turn_on' : 'income.turn_off',
+          category: 'updated',
+          description: isOn
+            ? 'Turned a payday on'
+            : `Turned a payday off and removed ${removed} upcoming`,
+          targetType: 'incomes',
+          targetId: id,
+          targetLabel: latest.name,
+          changes: { isOn: { before: !isOn, after: isOn } },
+        },
+        writer,
+      );
+
+    if (!isOn) {
+      await db.transaction(async (tx) => {
+        const upcoming = group.filter(isUpcoming).map(({ id }) => id);
+        if (upcoming.length > 0) {
+          await tx.orm.finances.Income.where({ userId })
+            .where((row) => row.id.in(upcoming))
+            .deleteAll();
+        }
+        const kept = latestOf(group.filter((row) => !isUpcoming(row)));
+        if (kept) await tx.orm.finances.Income.where({ userId, id: kept.id }).updateFirst({ isOn: false });
+        await recordSwitch(tx, kept?.id ?? latest.id, upcoming.length);
+      });
+      return;
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.orm.finances.Income.where({ userId, id: latest.id }).updateFirst({ isOn: true });
+      await recordSwitch(tx, latest.id, 0);
+    });
+    if (isUpcoming(latest)) return;
+    const next = getPaydayAfter(getToday(), [day]);
+    if (!next) return;
+    const budgets = await listBudgets();
+    try {
+      await db.transaction(async (tx) => {
+        const made = { ...latest, receivedOn: next.date };
+        const deductions = listTaxes(taxes, latest.id);
+        const id = await insertPayday(tx, userId, made, deductions, budgets);
+        await recordPayday(audit, tx, id, made, deductions, 'Made the next payday');
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
   },
 
   createDefault: async ({ day, amount, walletId, deductions }: CreatePayday): Promise<void> => {
-    const { incomes } = await ledgerStore.read();
+    const userId = await requireUser();
+    const { incomes } = await readRows(userId);
     await assertWallet(walletId);
     const defaults = listDefaults(incomes);
     if (defaults.length >= 2) throw new AppError('Use 2 paydays or fewer');
@@ -208,47 +532,76 @@ export const incomeService = {
     if (isSharingDate) throw new AppError(SAME_DATE_MESSAGE, { day: SAME_DATE_MESSAGE });
     const next = getPaydayAfter(getToday(), [day]);
     if (!next) throw new AppError('Choose a day from 1 to 31', { day: 'Choose a day from 1 to 31' });
-
-    const income: IncomeRow = {
-      id: createId(),
+    const budgets = await listBudgets();
+    const audit = await openAudit();
+    const income = {
       walletId,
-      name: 'Salary',
+      kind: 'sahod' as const,
+      name: SALARY_NAME,
       amount,
       receivedOn: next.date,
-      schedule: 'monthly',
       dayOfMonth: day,
     };
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      incomes: [...ledger.incomes, income],
-      deductions: [...ledger.deductions, ...buildMandatory(income, deductions)],
-    }));
+
+    try {
+      await db.transaction(async (tx) => {
+        const id = await insertPayday(tx, userId, income, deductions, budgets);
+        await recordPayday(audit, tx, id, income, deductions, 'Added a payday');
+      });
+    } catch (error) {
+      throw toTakenError(error);
+    }
   },
 
   create: async ({ deductions, ...input }: CreateIncome): Promise<void> => {
+    const userId = await requireUser();
     await assertWallet(input.walletId);
-    const income: IncomeRow = { ...input, id: createId(), schedule: 'once', dayOfMonth: null };
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      incomes: [...ledger.incomes, income],
-      deductions: [...ledger.deductions, ...buildMandatory(income, deductions)],
-    }));
+    const budgets = await listBudgets();
+    const audit = await openAudit();
+    const income = {
+      walletId: input.walletId,
+      kind: 'one_time' as const,
+      name: input.name,
+      amount: input.amount,
+      receivedOn: input.receivedOn,
+      dayOfMonth: null,
+    };
+    try {
+      await db.transaction(async (tx) => {
+        const id = await insertPayday(tx, userId, income, deductions, budgets);
+        await recordPayday(audit, tx, id, income, deductions, 'Added an income');
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const message = `You already have ${input.name} on that day. Use another name`;
+      throw new AppError(message, { name: message });
+    }
   },
 
   update: async ({ id, day, amount, walletId, deductions }: UpdateIncome): Promise<void> => {
-    const { incomes } = await ledgerStore.read();
+    const userId = await requireUser();
+    const [{ incomes, taxes, shares }, budgets] = await Promise.all([
+      loadRows(userId),
+      listBudgets(),
+    ]);
     const current = incomes.find((income) => income.id === id);
-    if (!current) throw new AppError('This payday no longer exists. Refresh the page.');
+    if (!current) {
+      await recordDenied({ targetType: 'incomes', targetId: id });
+      throw new AppError(GONE_MESSAGE);
+    }
     await assertWallet(walletId);
+    const saved = shares.filter((share) => share.incomeId === id);
+    const oldTakeHome = getTakeHome(current, listTaxes(taxes, id));
+    const isPlanSplit =
+      saved.length === 0 || isSamePlan(saved, getShares(oldTakeHome, budgets));
 
-    const isUpcoming = current.receivedOn > getToday();
     const next = day === null ? null : getPaydayAfter(getToday(), [day]);
-    const income: IncomeRow = {
+    const income: PaydayRow = {
       ...current,
       amount,
       walletId,
       dayOfMonth: current.dayOfMonth === null ? null : (day ?? current.dayOfMonth),
-      receivedOn: isUpcoming && next ? next.date : current.receivedOn,
+      receivedOn: isUpcoming(current) && next ? next.date : current.receivedOn,
     };
     const isTaken = incomes.some(
       (row) =>
@@ -256,67 +609,119 @@ export const incomeService = {
         row.dayOfMonth !== null &&
         income.dayOfMonth !== null &&
         (row.receivedOn === income.receivedOn ||
-          (row.schedule === 'monthly' &&
-            income.schedule === 'monthly' &&
-            row.dayOfMonth === income.dayOfMonth)),
+          (row.kind === 'sahod' &&
+            income.kind === 'sahod' &&
+            row.dayOfMonth === income.dayOfMonth &&
+            isUpcoming(row))),
     );
     if (isTaken) throw new AppError(PAYDAY_TAKEN_MESSAGE, { day: PAYDAY_TAKEN_MESSAGE });
-    const isSharingDate = incomes.some(
+    const isSharingDate = listDefaults(incomes).some(
       (row) =>
         row.id !== id &&
-        row.schedule === 'monthly' &&
-        income.schedule === 'monthly' &&
+        row.dayOfMonth !== current.dayOfMonth &&
+        income.kind === 'sahod' &&
         row.dayOfMonth !== null &&
         income.dayOfMonth !== null &&
         canShareDate(row.dayOfMonth, income.dayOfMonth),
     );
     if (isSharingDate) throw new AppError(SAME_DATE_MESSAGE, { day: SAME_DATE_MESSAGE });
 
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      incomes: ledger.incomes.map((row) => (row.id === id ? income : row)),
-      deductions: [
-        ...ledger.deductions.filter((row) => row.incomeId !== id),
-        ...buildMandatory(income, deductions),
-      ],
-      allocations: redivide(ledger.allocations, id, getTakeHome(income, deductions)),
-    }));
+    const pastIds = incomes
+      .filter(
+        (row) =>
+          row.id !== id &&
+          row.kind === current.kind &&
+          row.name === current.name &&
+          row.dayOfMonth === current.dayOfMonth &&
+          current.dayOfMonth !== income.dayOfMonth,
+      )
+      .map((row) => row.id);
+
+    const audit = await openAudit();
+    try {
+      await db.transaction(async (tx) => {
+        const fields = {
+          amount: income.amount,
+          walletId: income.walletId,
+          dayOfMonth: income.dayOfMonth,
+          receivedOn: income.receivedOn,
+        };
+        const saved = await tx.orm.finances.Income.where({ userId, id }).updateFirst(fields);
+        if (!saved) throw new AppError(GONE_MESSAGE);
+        await audit(
+          {
+            action: 'income.update',
+            category: 'updated',
+            description: 'Changed a payday',
+            targetType: 'incomes',
+            targetId: id,
+            targetLabel: current.name,
+            changes: listChanges(
+              {
+                amount: current.amount,
+                walletId: current.walletId,
+                dayOfMonth: current.dayOfMonth,
+                receivedOn: current.receivedOn,
+                taxes: listTaxes(taxes, id).length,
+              },
+              { ...fields, taxes: keepPositive(deductions).length },
+            ),
+          },
+          tx,
+        );
+        if (pastIds.length > 0) {
+          await tx.orm.finances.Income.where({ userId })
+            .where((row) => row.id.in(pastIds))
+            .updateAll({ dayOfMonth: income.dayOfMonth });
+        }
+        await tx.orm.finances.Tax.where({ userId, incomeId: id }).deleteAll();
+        for (const { name, amount: taxAmount } of keepPositive(deductions)) {
+          await tx.orm.finances.Tax.create({
+            userId,
+            createdBy: userId,
+            incomeId: id,
+            name,
+            amount: taxAmount,
+          });
+        }
+        if (isPlanSplit) {
+          const takeHome = getTakeHome(income, keepPositive(deductions));
+          await tx.orm.finances.Allocation.where({ userId, incomeId: id }).deleteAll();
+          await insertShares(tx, userId, id, planShares(takeHome, budgets));
+        }
+      });
+    } catch (error) {
+      throw toTakenError(error);
+    }
   },
 
   allocate: async ({ incomeId, allocations }: AllocateIncome): Promise<void> => {
-    const [{ incomes }, budgets] = await Promise.all([ledgerStore.read(), listBudgets()]);
-    if (!incomes.some(({ id }) => id === incomeId)) {
-      throw new AppError('This payday no longer exists. Refresh the page.');
-    }
-    if (allocations.some(({ budgetId }) => !budgets.some(({ id }) => id === budgetId))) {
-      throw new AppError('One of these budgets no longer exists. Refresh the page.');
-    }
-    await ledgerStore.write((ledger) => ({
-      ...ledger,
-      allocations: [
-        ...ledger.allocations.filter((row) => row.incomeId !== incomeId),
-        ...allocations.map((row) => {
-          const previous = ledger.allocations.find(
-            (old) => old.incomeId === incomeId && old.budgetId === row.budgetId,
-          );
-          const isSame = previous?.amount === row.amount;
-          return {
-            ...row,
-            id: previous?.id ?? createId(),
-            incomeId,
-            percent: isSame ? previous.percent : null,
-          };
-        }),
-      ],
+    const userId = await requireUser();
+    const income = await db.orm.finances.Income.where({ userId, id: incomeId }).select('id').first();
+    if (!income) throw new AppError(GONE_MESSAGE);
+    const shares = BUDGET_KEYS.map((budgetId) => ({
+      budgetId,
+      amount: allocations.find((row) => row.budgetId === budgetId)?.amount ?? '0.00',
     }));
+    await db.transaction(async (tx) => {
+      await tx.orm.finances.Allocation.where({ userId, incomeId }).deleteAll();
+      await insertShares(tx, userId, incomeId, shares);
+    });
   },
 
-  resetSwitches: (): void => offDaysStore.reset(),
+  hasOwn: async (): Promise<boolean> => {
+    const userId = await requireUser();
+    const income = await db.orm.finances.Income.where({ userId }).select('id').first();
+    return income !== null;
+  },
 
-  hasOwn: async (): Promise<boolean> =>
-    ledgerStore.isSaved() && (await ledgerStore.read()).incomes.length > 0,
-
-  replaceAll: async (inputs: SetupIncome[], budgets: Budget[]): Promise<void> => {
+  replaceAll: async (
+    inputs: SetupIncome[],
+    budgets: Budget[],
+    client?: Writer,
+  ): Promise<void> => {
+    const userId = await requireUser();
+    if (budgets.length === 0) throw new AppError('Add your budgets first.');
     const today = getToday();
     const days = inputs.map(({ day }) => day);
     const payDates = [getPaydayOnOrBefore(today, days), getPaydayAfter(today, days)];
@@ -324,28 +729,52 @@ export const incomeService = {
     const paydays = payDates.flatMap((payday) => {
       const input = inputs.find(({ day }) => day === payday?.day);
       if (!payday || !input) return [];
-      const income: IncomeRow = {
-        id: createId(),
-        walletId: input.walletId,
-        name: 'Salary',
-        amount: input.amount,
-        receivedOn: payday.date,
-        schedule: payday.date > today || inputs.length > 1 ? 'monthly' : 'once',
-        dayOfMonth: payday.day,
-      };
-      return [{ income, deductions: input.deductions }];
+      return [{ payday, input }];
     });
 
-    offDaysStore.reset();
-    await ledgerStore.write(() => ({
-      incomes: paydays.map(({ income }) => income),
-      deductions: paydays.flatMap(({ income, deductions }) => buildMandatory(income, deductions)),
-      additions: [],
-      allocations: paydays
-        .filter(({ income }) => income.receivedOn <= today)
-        .flatMap(({ income, deductions }) =>
-          buildAllocations(income.id, getTakeHome(income, deductions), budgets),
-        ),
-    }));
+    const audit = await openAudit();
+    const insertAll = async (writer: Writer): Promise<void> => {
+      for (const { payday, input } of paydays) {
+        const income = {
+          walletId: input.walletId,
+          kind: 'sahod' as const,
+          name: SALARY_NAME,
+          amount: input.amount,
+          receivedOn: payday.date,
+          dayOfMonth: payday.day,
+        };
+        const id = await insertPayday(writer, userId, income, input.deductions, budgets);
+        await recordPayday(audit, writer, id, income, input.deductions, 'Added a payday');
+      }
+    };
+
+    if (client) {
+      await insertAll(client);
+      return;
+    }
+    await db.transaction(insertAll);
+  },
+
+  findCurrentIdWith: async (client: Writer): Promise<string | null> => {
+    const userId = await requireUser();
+    const today = getToday();
+    const received = await client.orm.finances.Income.where({ userId })
+      .where((row) => row.receivedOn.lte(today))
+      .select('id')
+      .orderBy([(row) => row.receivedOn.desc(), (row) => row.id.desc()])
+      .first();
+    if (received) return received.id;
+    const first = await client.orm.finances.Income.where({ userId })
+      .select('id')
+      .orderBy([(row) => row.receivedOn.asc(), (row) => row.id.asc()])
+      .first();
+    return first?.id ?? null;
+  },
+
+  removeAll: async (client: Writer): Promise<void> => {
+    const userId = await requireUser();
+    await client.orm.finances.Allocation.where({ userId }).deleteAll();
+    await client.orm.finances.Tax.where({ userId }).deleteAll();
+    await client.orm.finances.Income.where({ userId }).deleteAll();
   },
 };

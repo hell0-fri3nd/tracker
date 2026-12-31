@@ -11,6 +11,11 @@ export const homeLayoutSchema = z
 
 export type HomeLayout = z.infer<typeof homeLayoutSchema>;
 
+export const DEFAULT_HOME_LAYOUT: HomeLayout = homeSectionSchema.options.map((section) => ({
+  section,
+  isVisible: true,
+}));
+
 export const updateHomeLayoutSchema = z.object({ homeLayout: homeLayoutSchema });
 
 export type UpdateHomeLayout = z.infer<typeof updateHomeLayoutSchema>;

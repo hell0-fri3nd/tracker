@@ -8,7 +8,7 @@ import CustomItemRow from '@/components/custom/custom-item-row';
 import type { ItemView } from '@/lib/budget-items';
 
 import CustomItemForm, { type ItemFormMode } from '../categories/components/custom-item-form';
-import { toCategoryDraft } from '../categories/lib/category-draft';
+import { type BudgetShare, REPEAT_COPY, toCategoryDraft } from '../categories/lib/category-draft';
 import { removeCategory, updateCategory } from '../pay-periods/actions';
 import type { CategoryUsage } from '../pay-periods/schemas';
 
@@ -19,6 +19,7 @@ type CustomCategoryItemProps = {
   leading?: ReactNode;
   action?: ReactNode;
   extra?: ReactNode;
+  share?: BudgetShare;
 };
 
 const CustomCategoryItem = ({
@@ -28,6 +29,7 @@ const CustomCategoryItem = ({
   leading,
   action,
   extra,
+  share,
 }: CustomCategoryItemProps) => {
   const fieldId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -42,6 +44,7 @@ const CustomCategoryItem = ({
         action={action}
         onOpen={() => setIsOpen(true)}
         {...view}
+        detail={view.detail ?? (category.isEveryPayday ? undefined : REPEAT_COPY.once.label)}
       />
       <CustomItemDialog
         open={isOpen}
@@ -65,6 +68,7 @@ const CustomCategoryItem = ({
             initial={toCategoryDraft(category)}
             action={saveAction}
             submitLabel="Save changes"
+            share={share}
             secondaryAction={secondaryAction}
             onSaved={({ name }) => onSaved(name)}
           />

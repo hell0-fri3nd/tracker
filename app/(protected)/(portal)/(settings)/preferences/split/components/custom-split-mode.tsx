@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 import type { SplitMode } from '../schemas';
 
 const MODE_OPTIONS = [
-  { value: 'percent', label: 'By percent', hint: 'The same share of every payday' },
-  { value: 'manual', label: 'Manual', hint: 'You type the pesos' },
+  { value: 'percent', label: 'By percent', hint: 'Each budget gets a share of your salary' },
+  { value: 'manual', label: 'Manual', hint: 'Each budget gets a set peso amount' },
 ] as const satisfies { value: SplitMode; label: string; hint: string }[];
 
 type CustomSplitModeProps = {
@@ -23,7 +23,7 @@ const CustomSplitMode = ({ value, onChange }: CustomSplitModeProps) => {
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 text-base font-medium">How is each payday split?</legend>
+      <legend className="mb-2 text-base font-medium">How do you want to split it?</legend>
       <div className="grid grid-cols-2 gap-2">
         {MODE_OPTIONS.map((option) => (
           <label

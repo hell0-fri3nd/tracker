@@ -10,6 +10,7 @@ import {
   multiplyPercent,
   subtractMoney,
 } from '@/lib/money';
+import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
 
 import type { Forecast, ForecastPoint } from './schemas';
@@ -21,6 +22,7 @@ const sum = (logs: LogEntry[]): string => addMoney(...logs.map(({ amount }) => a
 
 export const forecastService = {
   get: async (): Promise<Forecast> => {
+    await requireUser();
     const today = getToday();
     const [{ cutoff, budgets, leftToPay }, logs] = await Promise.all([
       getCurrentCutoff(),

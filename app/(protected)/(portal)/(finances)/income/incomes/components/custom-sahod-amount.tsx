@@ -3,7 +3,7 @@
 import CustomField from '@/components/custom/custom-field';
 import { getDescribedBy } from '@/components/custom/field-ids';
 import { Input } from '@/components/ui/input';
-import { handleAmountChange } from '@/lib/number-input';
+import { formatAmountInput, handleAmountBlur, handleAmountChange } from '@/lib/number-input';
 
 type CustomSahodAmountProps = {
   id: string;
@@ -39,12 +39,13 @@ const CustomSahodAmount = ({
         inputMode="decimal"
         autoComplete="off"
         autoFocus={hasAutoFocus}
-        value={value}
+        value={formatAmountInput(value)}
         placeholder="0"
         aria-invalid={Boolean(error)}
         aria-describedby={getDescribedBy(id, error, hint)}
         className="min-h-16 rounded-xl bg-card pr-3 pl-11 text-3xl font-medium tabular-nums md:text-3xl"
         onChange={(event) => handleAmountChange(event, value, onChange)}
+        onBlur={() => handleAmountBlur(value, onChange)}
       />
     </div>
   </CustomField>

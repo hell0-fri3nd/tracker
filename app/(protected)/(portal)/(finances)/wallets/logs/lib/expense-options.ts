@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { IconName } from '@/lib/icon-names';
-import { trimAmount } from '@/lib/money';
+import { padAmount } from '@/lib/money';
 import type { ExpenseTarget } from '@/stores/add-expense-store';
 
 import type { LogEntry, UsualItem } from '../schemas';
@@ -94,7 +94,7 @@ export const createExpenseDraft = (
 
 export const toExpenseDraft = (log: LogEntry): ExpenseDraft => ({
   id: log.id,
-  amount: trimAmount(log.amount),
+  amount: padAmount(log.amount),
   budgetId: log.budgetId ?? '',
   categoryId: log.categoryId ?? '',
   name: log.name,

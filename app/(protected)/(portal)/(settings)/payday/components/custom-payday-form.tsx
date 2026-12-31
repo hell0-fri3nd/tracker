@@ -14,7 +14,7 @@ import CustomTakeHome from '@/components/custom/custom-take-home';
 import CustomWalletTiles from '@/components/custom/custom-wallet-tiles';
 import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { type DeductionDraft, sumDeductions } from '@/components/custom/deduction-drafts';
-import { trimAmount } from '@/lib/money';
+import { padAmount } from '@/lib/money';
 import { formatOrdinal } from '@/lib/paydays';
 import { useDraftForm } from '@/lib/use-draft-form';
 
@@ -34,7 +34,7 @@ const toDeductionDrafts = (setup?: PaydaySetup): DeductionDraft[] =>
   (setup?.deductions ?? []).map(({ id, name, amount }) => ({
     key: id,
     name,
-    amount: trimAmount(amount),
+    amount: padAmount(amount),
   }));
 
 const CustomPaydayForm = ({ setup, wallets, walletId, today, onDone }: CustomPaydayFormProps) => {
@@ -43,7 +43,7 @@ const CustomPaydayForm = ({ setup, wallets, walletId, today, onDone }: CustomPay
     initial: {
       id: setup?.id ?? '',
       day: setup ? String(setup.day) : '',
-      amount: setup ? trimAmount(setup.amount) : '',
+      amount: setup ? padAmount(setup.amount) : '',
       walletId: setup?.walletId ?? walletId,
       deductions: toDeductionDrafts(setup),
     },

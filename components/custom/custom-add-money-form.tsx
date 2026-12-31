@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import type { Action } from '@/lib/action-result';
-import { addMoney, compareMoney, formatPeso, moneySchema, trimAmount } from '@/lib/money';
+import { addMoney, compareMoney, formatPeso, moneySchema, padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 
 import CustomAmountInput from './custom-amount-input';
@@ -74,7 +74,7 @@ const CustomAddMoneyForm = ({
                 type="button"
                 variant="secondary"
                 className="min-h-12 px-4 text-base font-normal tabular-nums"
-                onClick={() => change({ amount: trimAmount(chip.amount) })}
+                onClick={() => change({ amount: padAmount(chip.amount) })}
               >
                 {chip.label}
               </Button>

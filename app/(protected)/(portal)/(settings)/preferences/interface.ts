@@ -4,33 +4,40 @@ import type { HomeLayout } from './home-layout/schemas';
 import { homeLayoutService } from './home-layout/service';
 import type { Preference } from './schemas';
 import { scoldingService } from './scolding/service';
-import type { Budget, SetupPlan, SplitMode } from './split/schemas';
+import { preferenceService, type Queryable } from './service';
+import type { Budget, BudgetKey, SetupPlan, SplitMode } from './split/schemas';
 import { planService } from './split/service';
 
-export { setupPlanSchema } from './split/schemas';
+export { BUDGET_KEYS, budgetKeySchema, setupPlanSchema } from './split/schemas';
 
 export type { HomeLayout, HomeSection } from './home-layout/schemas';
 
 export type { Preference } from './schemas';
 
-export type { Budget, SetupPlan, SplitMode } from './split/schemas';
+export type { Queryable } from './service';
+
+export type { Budget, BudgetKey, SetupPlan, SplitMode } from './split/schemas';
 
 export const listBudgets = async (): Promise<Budget[]> => planService.list();
 
 export const getSplitMode = async (): Promise<SplitMode> => planService.getMode();
 
-export const replaceBudgets = async (plan: SetupPlan): Promise<Map<string, Budget>> =>
-  planService.replaceAll(plan);
+export const previewBudgets = (plan: SetupPlan): Map<BudgetKey, Budget> =>
+  planService.preview(plan);
 
-export const resetBudgets = (): void => planService.reset();
+export const createPreference = async (plan: SetupPlan, client?: Queryable): Promise<void> =>
+  planService.create(plan, client);
+
+export const deletePreference = async (client?: Queryable): Promise<void> =>
+  preferenceService.remove(client);
+
+export const hasPreference = async (): Promise<boolean> => preferenceService.has();
 
 export const getPreference = async (): Promise<Preference> => {
-  const [homeLayout, isOn] = await Promise.all([homeLayoutService.get(), scoldingService.isOn()]);
-  return { homeLayout, isScoldingOn: isOn };
+  const { homeLayout, isScoldingOn } = await preferenceService.get();
+  return { homeLayout, isScoldingOn };
 };
 
 export const getHomeLayout = async (): Promise<HomeLayout> => homeLayoutService.get();
 
 export const isScoldingOn = async (): Promise<boolean> => scoldingService.isOn();
-
-export const resetPreference = (): void => homeLayoutService.reset();

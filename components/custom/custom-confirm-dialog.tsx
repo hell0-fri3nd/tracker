@@ -51,7 +51,7 @@ const CustomConfirmDialog = ({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange} disablePointerDismissal={isBusy}>
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent initialFocus={cancelRef}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-lg font-semibold wrap-anywhere">{title}</AlertDialogTitle>

@@ -21,7 +21,7 @@ const CustomHomeBudgetLink = ({ row }: CustomHomeBudgetLinkProps) => {
     <li>
       <Link
         href={href}
-        className="grid min-h-14 grid-cols-[1.5rem_minmax(0,1fr)_auto_1.25rem] items-center gap-x-3 gap-y-1.5 px-4 py-2 text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none @md:grid-cols-[1.5rem_minmax(0,7rem)_minmax(0,1fr)_auto_1.25rem]"
+        className="grid min-h-16 grid-cols-[1.5rem_minmax(0,1fr)_auto_1.25rem] items-center gap-x-4 gap-y-2.5 px-5 py-4 text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 active:bg-muted motion-reduce:transition-none @md:grid-cols-[1.5rem_minmax(0,7rem)_minmax(0,1fr)_auto_1.25rem] @md:gap-x-5"
       >
         <span className={cn('col-start-1 row-start-1 flex', spanClasses)}>
           <CustomIcon name={icon} size={20} />

@@ -4,8 +4,8 @@ import type { FocusEvent, ReactNode } from 'react';
 
 import { getErrorId } from '@/components/custom/field-ids';
 import { Input } from '@/components/ui/input';
-import { trimAmount } from '@/lib/money';
-import { handleAmountChange, handlePercentChange } from '@/lib/number-input';
+import { padAmount } from '@/lib/money';
+import { formatAmountInput, handleAmountBlur, handleAmountChange, handlePercentChange } from '@/lib/number-input';
 
 import { getAmountFieldId, getPercentFieldId } from '../lib/percent-field-id';
 import type { PlanDraftRow, PlanRow } from '../lib/plan-draft';
@@ -33,7 +33,7 @@ const CustomBudgetShareRow = ({
   const amountId = getAmountFieldId(row.id);
   const errorId = getErrorId(percentId);
   const percent = row.isTyped ? String(row.share) : row.percent;
-  const amount = row.isTyped ? row.amount : trimAmount(row.pesos);
+  const amount = row.isTyped ? row.amount : padAmount(row.pesos);
   const error = errors.percent ?? errors.amount;
 
   return (
@@ -92,12 +92,13 @@ const CustomBudgetShareRow = ({
             autoComplete="off"
             disabled={isPesosUnknown}
             placeholder={isPesosUnknown ? '—' : '0'}
-            value={isPesosUnknown ? '' : amount}
+            value={isPesosUnknown ? '' : formatAmountInput(amount)}
             className="min-h-12 rounded-xl pr-2.5 pl-7 text-right text-base tabular-nums md:text-base"
             onFocus={handleFocus}
             onChange={(event) =>
               handleAmountChange(event, amount, (typed) => onChange({ amount: typed, isTyped: true }))
             }
+            onBlur={() => handleAmountBlur(amount, (typed) => onChange({ amount: typed, isTyped: true }))}
           />
         </div>
       </div>

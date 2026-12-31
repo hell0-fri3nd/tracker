@@ -16,7 +16,7 @@ const CustomHomeBudgets = async () => {
   const isNothingAssigned = budgets.every(({ allocated }) => compareMoney(allocated, '0') <= 0);
 
   return (
-    <section aria-labelledby="home-budgets" className="@container flex min-w-0 flex-col gap-2">
+    <section aria-labelledby="home-budgets" className="@container flex min-w-0 flex-col gap-3">
       <h2 id="home-budgets" className="text-base font-medium">
         Budgets
       </h2>
@@ -28,7 +28,7 @@ const CustomHomeBudgets = async () => {
             ))}
           </ul>
         ) : null}
-        <ul className={rows.length > 0 ? 'border-t-4 border-background' : undefined}>
+        <ul className={rows.length > 0 ? 'border-t-8 border-background' : undefined}>
           <CustomHomeIncome
             takeHome={addMoney(...periodPaydays.map(({ takeHome }) => takeHome))}
             unassigned={hasUnassigned ? unassigned : null}

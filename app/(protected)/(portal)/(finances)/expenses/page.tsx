@@ -45,6 +45,7 @@ const ExpensesPage = async () => {
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const share = { name: budget.name, allocated: budget.allocated };
 
   const lead = getBudgetLead(budget, {
     name: budget.name,
@@ -75,6 +76,7 @@ const ExpensesPage = async () => {
     <CustomNewItem
       budgetId={budget.id}
       mode="expenses"
+      share={share}
       label="Add category"
       title={`New category in ${budget.name}`}
     />
@@ -123,6 +125,7 @@ const ExpensesPage = async () => {
                       key={category.id}
                       category={category}
                       mode="expenses"
+                      share={share}
                       view={toBillView(category)}
                       action={renderAction(category)}
                     />
@@ -136,6 +139,7 @@ const ExpensesPage = async () => {
                       key={category.id}
                       category={category}
                       mode="expenses"
+                      share={share}
                       view={toSpendView(category)}
                     />
                   ))}
@@ -152,6 +156,7 @@ const ExpensesPage = async () => {
                           key={category.id}
                           category={category}
                           mode="expenses"
+                          share={share}
                           view={{ amountText: 'Paid', badge: 'Bill' }}
                         />
                       ))}

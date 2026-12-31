@@ -1,5 +1,11 @@
 import 'server-only';
 
+import { cache } from 'react';
+
+import {
+  LEFTOVER_NAME,
+  readLogRows,
+} from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import { isLog, listTransferIds } from '@/lib/adjustment';
 import { addDays, listDates } from '@/lib/dates';
@@ -7,11 +13,11 @@ import { AppError } from '@/lib/errors';
 import type { AdditionRow, DeductionRow, Ledger } from '@/lib/ledger';
 import { addMoney, compareMoney, divideMoney, formatPeso, subtractMoney } from '@/lib/money';
 import { getPaydayAfter } from '@/lib/paydays';
-import { ledgerStore } from '@/lib/sample-ledger';
 import { getToday } from '@/lib/today';
 
 import type { UpdateCategory } from '../categories/schemas';
 import { categoryService } from '../categories/service';
+import { incomeService } from '../incomes/service';
 import type {
   BudgetUsage,
   CategoryUsage,
@@ -22,6 +28,16 @@ import type {
 } from './schemas';
 
 const DEFAULT_CUTOFF_DAYS = 30;
+
+const readLedger = cache(async (): Promise<Ledger> => {
+  const [paydays, logs] = await Promise.all([incomeService.readLedger(), readLogRows()]);
+  return {
+    incomes: paydays.incomes,
+    allocations: paydays.allocations,
+    deductions: [...paydays.taxes, ...logs.deductions],
+    additions: logs.additions,
+  };
+});
 
 const sum = (rows: { amount: string }[]): string => addMoney(...rows.map(({ amount }) => amount));
 
@@ -161,18 +177,18 @@ const findUsage = async (id: string): Promise<CategoryUsage | undefined> => {
 
 export const cutoffService = {
   getCurrent: async (): Promise<CutoffSummary> => {
-    const ledger = await ledgerStore.read();
+    const ledger = await readLedger();
     return buildSummary(ledger, getCurrentCutoff(ledger));
   },
 
   listUsage: async (): Promise<CutoffSummary[]> => {
-    const ledger = await ledgerStore.read();
+    const ledger = await readLedger();
     const started = listCutoffs(ledger).filter(({ start }) => start <= getToday());
     return Promise.all(started.map((cutoff) => buildSummary(ledger, cutoff)));
   },
 
   getDailyPlan: async (): Promise<DailyPlan> => {
-    const ledger = await ledgerStore.read();
+    const ledger = await readLedger();
     const today = getToday();
     const { cutoff, budgets, dues } = await buildSummary(ledger, getCurrentCutoff(ledger));
     const daily = budgets.filter(({ isDaily }) => isDaily);
@@ -217,13 +233,18 @@ export const cutoffService = {
   },
 
   getLast: async (): Promise<LastCutoff | null> => {
-    const ledger = await ledgerStore.read();
+    const ledger = await readLedger();
     const { start } = getCurrentCutoff(ledger);
     const last = listCutoffs(ledger).findLast((cutoff) => cutoff.start < start);
     if (!last) return null;
 
     const { budgets } = await buildSummary(ledger, last);
-    const moved = sum(ledger.additions.filter(({ incomeId }) => incomeId === last.incomeId));
+    const moved = sum(
+      ledger.additions.filter(
+        ({ name, datedOn, deductionId }) =>
+          name === LEFTOVER_NAME && deductionId !== null && datedOn >= start,
+      ),
+    );
     const positive = budgets.filter(({ isOver }) => !isOver).map(({ left }) => left);
 
     return {
@@ -253,6 +274,4 @@ export const cutoffService = {
     }
     await categoryService.remove(id);
   },
-
-  reset: (): void => ledgerStore.reset(),
 };

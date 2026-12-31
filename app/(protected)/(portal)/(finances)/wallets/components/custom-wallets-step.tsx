@@ -101,7 +101,7 @@ const CustomWalletsStep = ({ serverErrors, onComplete, children }: CustomWallets
             <span aria-hidden="true" className="flex h-13 items-center">
               <Plus className="size-9" />
             </span>
-            Add your own
+            Add a wallet
           </button>
         </fieldset>
         {error ? (
@@ -111,7 +111,7 @@ const CustomWalletsStep = ({ serverErrors, onComplete, children }: CustomWallets
         ) : null}
         {children}
       </form>
-      <CustomDialog open={isAdding} onOpenChange={setIsAdding} title="Add your own wallet">
+      <CustomDialog open={isAdding} onOpenChange={setIsAdding} title="Add a wallet">
         <CustomSetupWalletForm takenNames={wallets.map(({ name }) => name)} onAdd={handleAdd} />
       </CustomDialog>
     </>

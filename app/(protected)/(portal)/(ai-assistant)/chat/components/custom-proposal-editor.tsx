@@ -5,9 +5,10 @@ import { type FormEvent, useState } from 'react';
 import CustomChoiceChips from '@/components/custom/custom-choice-chips';
 import CustomMoneyField from '@/components/custom/custom-money-field';
 import CustomTextField from '@/components/custom/custom-text-field';
+import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { Button } from '@/components/ui/button';
 import { focusFirstInvalid, getFieldErrors } from '@/lib/form';
-import { moneySchema, trimAmount } from '@/lib/money';
+import { moneySchema, padAmount } from '@/lib/money';
 
 import { BUDGET_CHOICES, BUDGET_LABELS, PROPOSAL_LABELS } from '../lib/proposal-labels';
 import { type Budget, type Proposal, readyProposalSchema } from '../schemas';
@@ -15,20 +16,29 @@ import { useChatStore } from '../store';
 
 type CustomProposalEditorProps = {
   proposal: Proposal;
+  wallets: PickerWallet[];
+  walletId: string;
   onDone: () => void;
 };
 
-const CustomProposalEditor = ({ proposal, onDone }: CustomProposalEditorProps) => {
+const CustomProposalEditor = ({
+  proposal,
+  wallets,
+  walletId,
+  onDone,
+}: CustomProposalEditorProps) => {
   const editProposal = useChatStore((state) => state.editProposal);
   const [name, setName] = useState(proposal.name);
-  const [amount, setAmount] = useState(proposal.amount === null ? '' : trimAmount(proposal.amount));
+  const [amount, setAmount] = useState(proposal.amount === null ? '' : padAmount(proposal.amount));
   const [budget, setBudget] = useState<Budget | ''>(
     proposal.kind === 'debt' ? '' : (proposal.budget ?? ''),
   );
+  const [wallet, setWallet] = useState(walletId);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const labels = PROPOSAL_LABELS[proposal.kind];
   const choices: readonly Budget[] = BUDGET_CHOICES[proposal.kind];
   const idPrefix = `edit-${proposal.id}`;
+  const needsWallet = proposal.kind === 'expense';
 
   const clearError = (field: string) =>
     setErrors((current) => (field in current ? { ...current, [field]: '' } : current));
@@ -46,13 +56,15 @@ const CustomProposalEditor = ({ proposal, onDone }: CustomProposalEditorProps) =
     const ready = readyProposalSchema.safeParse(candidate);
     const nextErrors: Record<string, string> = ready.success ? {} : getFieldErrors(ready.error);
     if (!money.success) nextErrors.amount = money.error.issues[0]?.message ?? 'Enter an amount';
+    const isWalletMissing = needsWallet && wallet === '';
+    if (isWalletMissing) nextErrors.walletId = 'Choose a wallet';
 
-    if (!ready.success || !money.success) {
+    if (!ready.success || !money.success || isWalletMissing) {
       setErrors(nextErrors);
       focusFirstInvalid(form);
       return;
     }
-    editProposal(ready.data);
+    editProposal(ready.data, wallet === '' ? null : wallet);
     onDone();
   };
 
@@ -97,6 +109,24 @@ const CustomProposalEditor = ({ proposal, onDone }: CustomProposalEditorProps) =
             clearError('budget');
           }}
         />
+      ) : null}
+      {needsWallet && wallets.length > 0 ? (
+        <CustomWalletPicker
+          id={`${idPrefix}-wallet`}
+          legend="Paid with"
+          value={wallet}
+          wallets={wallets}
+          error={errors.walletId}
+          onChange={(value) => {
+            setWallet(value);
+            clearError('walletId');
+          }}
+        />
+      ) : null}
+      {needsWallet && wallets.length === 0 ? (
+        <p className="text-base text-muted-foreground">
+          Add a wallet on the Wallets page first, then save this expense.
+        </p>
       ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Button type="submit" className="min-h-12 px-4 text-base">

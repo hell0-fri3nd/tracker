@@ -9,6 +9,7 @@ import {
   PiggyBank,
   Receipt,
   Smile,
+  type LucideIcon,
   Wallet,
 } from 'lucide-react';
 
@@ -20,7 +21,7 @@ const WALLETS = { href: ROUTES.wallets, label: 'Wallets', Icon: Wallet };
 const INSIGHTS = { href: ROUTES.insights, label: 'Analytics', Icon: ChartLine };
 const CHAT = { href: ROUTES.chat, label: 'K.A.L.L.E.N', Icon: Bot };
 
-export type NavItem = typeof HOME;
+export type NavItem = { href: string; label: string; Icon: LucideIcon };
 
 export const BUDGETS_GROUP = { label: 'Budgets', Icon: Layers } as const;
 

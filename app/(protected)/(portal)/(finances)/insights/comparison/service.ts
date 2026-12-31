@@ -11,6 +11,7 @@ import {
   monthOf,
 } from '@/lib/dates';
 import { addMoney, compareMoney } from '@/lib/money';
+import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
 
 import type { PlotPoint, Spending, SpendingRow } from './schemas';
@@ -44,6 +45,7 @@ const getBudget = ({ budgetId, budgetName }: LogEntry): Part => ({
 
 export const comparisonService = {
   getSpending: async (month: string): Promise<Spending> => {
+    await requireUser();
     const today = getToday();
     const expenses = (await listLogs()).filter(({ kind }) => kind === 'expense');
     const previousMonth = addMonths(month, -1);

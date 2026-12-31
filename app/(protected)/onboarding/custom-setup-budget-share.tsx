@@ -9,8 +9,8 @@ import type {
 import CustomIcon from '@/components/custom/custom-icon';
 import { getDescribedBy, getErrorId, getHintId } from '@/components/custom/field-ids';
 import { Input } from '@/components/ui/input';
-import { trimAmount } from '@/lib/money';
-import { handleAmountChange, handlePercentChange } from '@/lib/number-input';
+import { padAmount } from '@/lib/money';
+import { formatAmountInput, handleAmountBlur, handleAmountChange, handlePercentChange } from '@/lib/number-input';
 import { cn } from '@/lib/utils';
 import type { SetupSplitMode } from '@/stores/onboarding-store';
 
@@ -29,7 +29,7 @@ const CustomSetupBudgetShare = ({ row, mode, errors, onChange }: CustomSetupBudg
   const id = useId();
   const { icon, hint } = getSetupBudgetFacts(row.id);
   const percent = row.isTyped ? String(row.share) : row.percent;
-  const amount = row.isTyped ? row.amount : trimAmount(row.pesos);
+  const amount = row.isTyped ? row.amount : padAmount(row.pesos);
   const isEmpty = row.share === 0;
   const error = errors.percent ?? errors.amount;
   const getFieldProps = (fieldError?: string) => ({
@@ -85,7 +85,7 @@ const CustomSetupBudgetShare = ({ row, mode, errors, onChange }: CustomSetupBudg
             aria-label={`${row.name}, amount in pesos`}
             inputMode="decimal"
             autoComplete="off"
-            value={amount}
+            value={formatAmountInput(amount)}
             className="min-h-12 rounded-xl pr-2.5 pl-7 text-right tabular-nums md:text-base"
             onFocus={handleFocus}
             onChange={(event) =>
@@ -93,6 +93,7 @@ const CustomSetupBudgetShare = ({ row, mode, errors, onChange }: CustomSetupBudg
                 onChange({ amount: typed, isTyped: true }),
               )
             }
+            onBlur={() => handleAmountBlur(amount, (typed) => onChange({ amount: typed, isTyped: true }))}
           />
         </div>
       </div>

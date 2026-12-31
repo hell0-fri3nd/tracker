@@ -1,6 +1,6 @@
 import type { DailyPlan } from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { formatDay } from '@/lib/dates';
-import { compareMoney, formatWholePeso } from '@/lib/money';
+import { compareMoney, formatPeso } from '@/lib/money';
 
 const listNames = (names: string[]): string => new Intl.ListFormat('en').format(names);
 
@@ -14,7 +14,7 @@ export const getDailyText = ({ perDay, daysLeft, budgetNames }: DailyPlan): stri
   if (budgetNames.length === 0) return null;
   const names = listNames(budgetNames);
   if (compareMoney(perDay, '0') <= 0) return `You have nothing left to spend on ${names}`;
-  const amount = formatWholePeso(perDay);
+  const amount = formatPeso(perDay);
   return daysLeft > 0
     ? `You can spend ${amount} a day on ${names} until then`
     : `You can still spend ${amount} on ${names} today`;

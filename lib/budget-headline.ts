@@ -1,5 +1,5 @@
 import { formatDay } from './dates';
-import { compareMoney, formatPeso, formatWholePeso, percentOf, subtractMoney } from './money';
+import { compareMoney, formatPeso, percentOf, subtractMoney } from './money';
 
 export type BudgetAmounts = {
   allocated: string;
@@ -48,7 +48,7 @@ export const getBudgetLead = (amounts: BudgetAmounts, { name, end, hasSalary }: 
     return {
       value: formatPeso('0'),
       words: 'left',
-      headerText: `${formatWholePeso('0')} left`,
+      headerText: `${formatPeso('0')} left`,
       percent: 0,
       isOver: false,
       line: { kind: 'no-salary' },
@@ -59,7 +59,7 @@ export const getBudgetLead = (amounts: BudgetAmounts, { name, end, hasSalary }: 
     return {
       value: formatPeso(over),
       words: 'over budget',
-      headerText: `${formatWholePeso(over)} over`,
+      headerText: `${formatPeso(over)} over`,
       percent: 100,
       isOver,
       line: { kind: 'over', amount: formatPeso(allocated) },
@@ -69,7 +69,7 @@ export const getBudgetLead = (amounts: BudgetAmounts, { name, end, hasSalary }: 
     return {
       value: formatPeso('0'),
       words: `Nothing assigned to ${name}`,
-      headerText: `${formatWholePeso('0')} left`,
+      headerText: `${formatPeso('0')} left`,
       percent: null,
       isOver: false,
       line: { kind: 'zero' },
@@ -78,7 +78,7 @@ export const getBudgetLead = (amounts: BudgetAmounts, { name, end, hasSalary }: 
   return {
     value: formatPeso(left),
     words: `left until ${formatDay(end)}`,
-    headerText: `${formatWholePeso(left)} left`,
+    headerText: `${formatPeso(left)} left`,
     percent: percentOf(left, allocated),
     isOver,
     line: buildShareLine(amounts, 'this pay period'),
@@ -95,7 +95,7 @@ export const getSavedLead = (
   return {
     value: formatPeso(saved),
     words: 'saved',
-    headerText: `${formatWholePeso(saved)} saved`,
+    headerText: `${formatPeso(saved)} saved`,
     percent: isZero ? null : percentOf(amounts.used, amounts.allocated),
     isOver: false,
     line: isZero ? { kind: 'zero' } : buildShareLine(amounts, 'assigned this pay period'),
@@ -121,7 +121,7 @@ export const getDebtLead = (
   return {
     value: formatPeso(totals.left),
     words: 'left to pay',
-    headerText: `${formatWholePeso(totals.left)} left to pay`,
+    headerText: `${formatPeso(totals.left)} left to pay`,
     percent: percentOf(totals.paid, totals.total),
     isOver: false,
     line: { kind: 'plain', text: `${formatPeso(amounts.allocated)} assigned to ${name} this pay period` },

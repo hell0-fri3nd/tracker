@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import type { DailyDay } from '@/app/(protected)/(portal)/(finances)/income/interface';
 import CustomChartBar, { type ChartBarKind } from '@/components/custom/custom-chart-bar';
 import { dayOfMonthOf, formatDay, formatWeekday } from '@/lib/dates';
-import { compareMoney, formatPeso, formatWholePeso } from '@/lib/money';
+import { compareMoney, formatPeso } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 type CustomDayStripProps = {
@@ -26,7 +26,7 @@ const getDayText = (day: DailyDay, perDay: string): string => {
   if (day.isToday) return 'nothing recorded yet';
   if (!day.isFuture) return 'nothing recorded';
   return compareMoney(perDay, '0') > 0
-    ? `${formatWholePeso(perDay)} to spend`
+    ? `${formatPeso(perDay)} to spend`
     : 'nothing left to spend';
 };
 

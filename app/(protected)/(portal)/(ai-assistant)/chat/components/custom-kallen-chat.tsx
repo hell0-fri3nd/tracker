@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react';
 
+import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
+
 import type { ProposalSaveActions } from '../lib/save-actions';
 import { useAskKallen } from '../lib/use-ask-kallen';
 import { useChatStore } from '../store';
@@ -27,12 +29,14 @@ const VARIANT_CLASSES = {
 
 type CustomKallenChatProps = {
   saveActions: ProposalSaveActions;
+  wallets?: PickerWallet[];
   isScoldingOn?: boolean;
   variant?: keyof typeof VARIANT_CLASSES;
 };
 
 const CustomKallenChat = ({
   saveActions,
+  wallets = [],
   isScoldingOn = true,
   variant = 'page',
 }: CustomKallenChatProps) => {
@@ -50,7 +54,7 @@ const CustomKallenChat = ({
     });
   };
 
-  const { isPending, error, ask, retry } = useAskKallen(isScoldingOn, showLatest);
+  const { isPending, error, ask, retry } = useAskKallen(showLatest);
 
   const handleFill = (starter: string) => {
     setText(starter);
@@ -100,6 +104,7 @@ const CustomKallenChat = ({
                           key={id}
                           entry={entry}
                           saveAction={saveActions[entry.proposal.kind]}
+                          wallets={wallets}
                         />
                       );
                     })}
