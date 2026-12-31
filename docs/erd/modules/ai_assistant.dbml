@@ -1,0 +1,63 @@
+Project tracker_ai_assistant {
+  database_type: 'PostgreSQL'
+  Note: 'The ai_assistant module of Tracker: K.A.L.L.E.N. Chats are not kept, so it has only its audit_events. A part of ../database-design.dbml, which holds every module: change that file first, then this one. Grey tables belong to another module and show only the id a foreign key points at. Users are in neon_auth.user, written in the notes and not drawn'
+}
+
+TablePartial base_columns {
+  id uuid [pk, note: 'UUIDv7, made by the server. It comes with the form, so a double tap saves once']
+  created_at timestamptz [not null, default: `now()`, note: 'When it was made']
+  created_by uuid [not null, note: 'Who made it: id of neon_auth.user, without a foreign key']
+}
+
+Table ai_assistant.audit_events [headercolor: #1D1D1F] {
+  id uuid [pk, default: `gen_random_uuid()`]
+  occurred_at timestamptz [not null, default: `now()`]
+  recorded_at timestamptz [not null, default: `now()`]
+  occurred_date date [note: 'Generated from occurred_at, in UTC']
+  occurred_time time [note: 'Generated from occurred_at, in UTC']
+  category varchar(16) [not null, note: 'created, updated, deleted, or security for sign-ins and denied access']
+  description text [not null, note: 'One readable sentence, such as Refused a file that is not an image']
+  action varchar(48) [not null, note: '<resource>.<verb>, e.g. image.reject']
+  outcome varchar(16) [not null, note: 'success, failure, denied']
+  severity varchar(16) [not null, note: 'info, warning, error, critical']
+  reason text
+  actor_type varchar(16) [not null, note: 'user, service, system, anonymous']
+  actor_id uuid [note: 'Who did it: id of neon_auth.user, without a foreign key']
+  actor_email varchar(320)
+  actor_role varchar(32)
+  session_hash char(64)
+  target_type varchar(48)
+  target_id uuid [note: 'No foreign key: chats are not kept']
+  target_label text
+  changes jsonb [note: 'Changed fields only, with before and after']
+  source_ip inet
+  geo_country varchar(64)
+  geo_city varchar(128)
+  user_agent text
+  request_id uuid
+  http_method varchar(8)
+  http_path text
+  http_status integer
+  page_path text
+  service varchar(32) [not null]
+  source varchar(16) [note: 'web, api, job']
+  version varchar(32) [note: 'The application version']
+  environment varchar(16)
+
+  checks {
+    `category in ('created', 'updated', 'deleted', 'security')` [name: 'ck_audit_events_category']
+  }
+  indexes {
+    occurred_at [name: 'ix_audit_events_occurred_at']
+    occurred_date [name: 'ix_audit_events_occurred_date']
+    request_id [name: 'ix_audit_events_request_id']
+    (action, occurred_at) [name: 'ix_audit_events_action_occurred_at']
+    (actor_id, occurred_at) [name: 'ix_audit_events_actor_id_occurred_at']
+    (target_type, target_id, occurred_at) [name: 'ix_audit_events_target_type_target_id_occurred_at']
+  }
+  Note: 'What K.A.L.L.E.N did: refused files, usage limits, denied access. Its saved proposals are written by finances, through the same services as a form. Append only'
+}
+
+TableGroup ai_assistant [color: #1D1D1F] {
+  ai_assistant.audit_events
+}

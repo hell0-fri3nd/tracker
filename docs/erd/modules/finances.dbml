@@ -1,0 +1,325 @@
+Project tracker_finances {
+  database_type: 'PostgreSQL'
+  Note: 'The finances module of Tracker: incomes and their taxes, how they are split, the five budgets (offering, savings, expenses, wants, debts) with what is inside each, wallets as labels, and transactions. The settings screens use it too. A part of ../database-design.dbml, which holds every module: change that file first, then this one. Grey tables belong to another module and show only the id a foreign key points at. Users are in neon_auth.user, written in the notes and not drawn'
+}
+
+TablePartial base_columns {
+  id uuid [pk, note: 'UUIDv7, made by the server. It comes with the form, so a double tap saves once']
+  created_at timestamptz [not null, default: `now()`, note: 'When it was made']
+  created_by uuid [not null, note: 'Who made it: id of neon_auth.user, without a foreign key']
+}
+
+Enum finances.budget {
+  offering
+  savings
+  expenses
+  wants
+  debts
+}
+
+Enum finances.income_kind {
+  sahod
+  recurring
+  one_time
+}
+
+Enum finances.split_mode {
+  percent
+  manual
+}
+
+Enum finances.wallet_kind {
+  wallet
+  bank
+}
+
+Table finances.incomes [headercolor: #A07C18] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_incomes_neon_auth_user to neon_auth.user.id, on delete restrict']
+  wallet_id uuid [not null, note: 'Where it comes in']
+  kind finances.income_kind [not null, default: 'sahod', note: 'Sahod and recurring (a raket or side job) are copied each month from their latest row. One-time: a bonus. Each is split into the five budgets by the preferences']
+  name varchar(60) [not null, note: 'Such as Sahod of the 15th, Raket or 13th month']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [not null, note: 'Pesos, before taxes. Edited for this payday only']
+  received_on date [not null, note: 'Date it comes in. A later date is upcoming, and does not count in a wallet yet']
+  day_of_month smallint [note: 'Sahod and recurring: the day it comes, any day such as 10 or 20. A shorter month uses its last day. Null for one-time']
+  is_on boolean [not null, default: true, note: 'Read on the latest row of a sahod or recurring income: false stops the next one from being made. Turned on again, it starts from its next date']
+
+  checks {
+    `amount > 0` [name: 'ck_incomes_amount']
+    `(kind = 'one_time') = (day_of_month is null)` [name: 'ck_incomes_kind']
+    `day_of_month between 1 and 31` [name: 'ck_incomes_day_of_month']
+  }
+
+  indexes {
+    (user_id, name, received_on) [unique, name: 'uq_incomes_user_id_name_received_on', note: 'A payday is made once, even when two visits come together']
+    (user_id, received_on) [name: 'ix_incomes_user_id_received_on']
+    wallet_id [name: 'ix_incomes_wallet_id']
+  }
+  Note: 'Every real payday and income, one row each. The next sahod or recurring income is copied from its latest row, with its taxes, on the first visit on or after its date. Editing a row changes the next ones, never the past. A cutoff starts at a sahod. FR-2, FR-4, FR-5, FR-6.'
+}
+
+Table finances.taxes [headercolor: #A07C18] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_taxes_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The payday it is taken from']
+  name varchar(60) [not null, note: 'Suggested by the screen: SSS, PhilHealth, Pag-IBIG, withholding tax. Or the user types their own, such as a loan']
+  amount numeric(12,2) [not null, note: 'Pesos taken from this payday']
+
+  checks {
+    `amount > 0` [name: 'ck_taxes_amount']
+  }
+
+  indexes {
+    (income_id, name) [unique, name: 'uq_taxes_income_id_name']
+    user_id [name: 'ix_taxes_user_id']
+  }
+  Note: 'What is taken from a payday before it comes in, one row each. Copied with the income. Take-home = income − its taxes. FR-4, FR-6.'
+}
+
+Table finances.preferences [headercolor: #A07C18] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_preferences_neon_auth_user to neon_auth.user.id, on delete restrict']
+  split_mode finances.split_mode [not null, default: 'percent', note: 'By percent: each sahod is split on its own. Manual: the user types the pesos of each budget. Says what the five split columns hold. A change starts the next payday']
+  offering_split numeric(12,2) [not null, default: 10, note: 'Percent of each sahod when split_mode is percent, pesos when manual']
+  savings_split numeric(12,2) [not null, default: 20, note: 'Percent or pesos, as offering_split']
+  expenses_split numeric(12,2) [not null, default: 50, note: 'Percent or pesos, as offering_split']
+  wants_split numeric(12,2) [not null, default: 20, note: 'Percent or pesos, as offering_split']
+  debts_split numeric(12,2) [not null, default: 0, note: 'Percent or pesos, as offering_split']
+  home_layout jsonb [note: 'Order of the Home sections and which are hidden, checked by zod. Null is the default order']
+  is_scolding_on boolean [not null, default: true, note: 'K.A.L.L.E.N teases in Taglish when true, stays polite when false']
+
+  indexes {
+    user_id [unique, name: 'uq_preferences_user_id']
+  }
+
+  checks {
+    `least(offering_split, savings_split, expenses_split, wants_split, debts_split) >= 0` [name: 'ck_preferences_split']
+    `split_mode <> 'percent' or greatest(offering_split, savings_split, expenses_split, wants_split, debts_split) <= 100` [name: 'ck_preferences_split_percent']
+  }
+  Note: 'One row per user, changed on the settings screens: how paydays are split and the share of each of the five budgets, Home layout, scolding. What a budget has = take-home × its percent, or its pesos. The total is not forced to 100: the screen shows what is left to assign or over, with a warning until fixed. FR-3, FR-17, FR-24.'
+}
+
+Table finances.offering [headercolor: #3B5B92] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_offering_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  name varchar(60) [not null, note: 'Such as Tithes or Offering']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
+
+  checks {
+    `amount > 0` [name: 'ck_offering_amount']
+  }
+
+  indexes {
+    (income_id, name) [unique, name: 'uq_offering_income_id_name']
+    user_id [name: 'ix_offering_user_id']
+  }
+  Note: 'What is inside the Offering budget. One in use cannot be deleted. FR-12.'
+}
+
+Table finances.savings [headercolor: #3B5B92] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_savings_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  name varchar(60) [not null, note: 'Such as Emergency fund, Retirement or Motor']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
+  total_amount numeric(12,2) [note: 'Optional. The target, when it is a goal. Saved = its saving transactions']
+
+  checks {
+    `amount > 0` [name: 'ck_savings_amount']
+    `total_amount > 0` [name: 'ck_savings_total_amount']
+  }
+
+  indexes {
+    (income_id, name) [unique, name: 'uq_savings_income_id_name']
+    user_id [name: 'ix_savings_user_id']
+  }
+  Note: 'What is inside the Savings budget: ipon and goals. FR-12, FR-15, FR-21.'
+}
+
+Table finances.expenses [headercolor: #3B5B92] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_expenses_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  name varchar(60) [not null, note: 'Such as Food, Fare or Rent']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
+  is_bill boolean [not null, default: false, note: 'True for a bill such as Rent, counted in what is left to pay']
+
+  checks {
+    `amount > 0` [name: 'ck_expenses_amount']
+  }
+
+  indexes {
+    (income_id, name) [unique, name: 'uq_expenses_income_id_name']
+    user_id [name: 'ix_expenses_user_id']
+  }
+  Note: 'What is inside the Expenses budget: daily expenses and bills. One in use cannot be deleted. FR-10, FR-12.'
+}
+
+Table finances.wants [headercolor: #3B5B92] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_wants_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  name varchar(60) [not null, note: 'Such as Eating out or New phone']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
+  total_amount numeric(12,2) [note: 'Optional. The target, when it is a goal such as a new phone']
+
+  checks {
+    `amount > 0` [name: 'ck_wants_amount']
+    `total_amount > 0` [name: 'ck_wants_total_amount']
+  }
+
+  indexes {
+    (income_id, name) [unique, name: 'uq_wants_income_id_name']
+    user_id [name: 'ix_wants_user_id']
+  }
+  Note: 'What is inside the Wants budget, goals included. FR-12, FR-15.'
+}
+
+Table finances.debts [headercolor: #3B5B92] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_debts_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The income it was added in. An utang is not copied: it stays until paid, and its payments can come from any later income']
+  name varchar(60) [not null, note: 'Such as Home Credit']
+  description varchar(200) [note: 'Optional']
+  amount numeric(12,2) [note: 'Optional. Pesos set to pay each payday, planned from the debts budget']
+  total_amount numeric(12,2) [not null, note: 'The whole utang. Grows when something is bought on utang, never below what is paid']
+
+  checks {
+    `amount > 0` [name: 'ck_debts_amount']
+    `total_amount > 0` [name: 'ck_debts_total_amount']
+  }
+
+  indexes {
+    income_id [name: 'ix_debts_income_id']
+    user_id [name: 'ix_debts_user_id']
+  }
+  Note: 'What is inside the Debts budget: each utang. Left = total − its payments; a paid one moves to history. FR-14, FR-21.'
+}
+
+Table finances.wallets [headercolor: #A07C18] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_wallets_neon_auth_user to neon_auth.user.id, on delete restrict']
+  name varchar(60) [not null, note: 'Such as BPI, BDO, MariBank, Maya, GoTyme, GCash or Cash. As many as the user has']
+  description varchar(200) [note: 'Optional']
+  kind finances.wallet_kind [not null, note: 'Bank, or wallet for an e-wallet and cash']
+  icon varchar(40) [not null, note: 'A bank logo the app has, such as bdo, or a Lucide icon name, such as landmark']
+
+  indexes {
+    (user_id, name) [unique, name: 'uq_wallets_user_id_name']
+  }
+  Note: 'A label for where money is, like a category: BPI, GCash, Cash. No balance is kept. FR-2, FR-13.'
+}
+
+Table finances.transactions [headercolor: #9E2A1B] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_transactions_neon_auth_user to neon_auth.user.id, on delete restrict']
+  type varchar(40) [not null, default: 'Expense', note: 'Typed by the user. The form offers the system defaults Expense, Payment, Saving, Move and Borrowed, and Expense is filled in; any other text is kept as typed. A label only: the database and the service never decide anything from it']
+  wallet_id uuid [note: 'Optional label: the wallet it was paid with, or where borrowed cash went']
+  budget finances.budget [note: 'Which budget it is in, and so which table budget_id points at. An utang payment or borrowed cash is in debts']
+  budget_id uuid [note: 'Optional: its item in the table that budget names, such as Food in expenses or Home Credit in debts. No foreign key, because it can point at any of the five tables: the service checks that the row exists there and belongs to the same user']
+  name varchar(60) [not null, note: 'Such as Lunch, Home Credit or Ipon']
+  description varchar(200) [note: 'Optional']
+  target_amount numeric(12,2) [not null, default: 0, note: '0 when it has no target. The set amount of its item when this was made. It stays the same when that changes later']
+  amount numeric(12,2) [not null, note: 'Pesos that really moved: negative is money out of its budget, such as a gasto or a payment; positive is money in, such as borrowed cash. A payment is never more than what is left of the utang: the service locks the utang first']
+
+  checks {
+    `amount <> 0` [name: 'ck_transactions_amount']
+    `target_amount >= 0` [name: 'ck_transactions_target_amount']
+    `budget_id is null or budget is not null` [name: 'ck_transactions_budget_id']
+    `length(btrim(type)) > 0` [name: 'ck_transactions_type']
+  }
+
+  indexes {
+    (user_id, created_at) [name: 'ix_transactions_user_id_created_at', note: 'Latest logs, a cutoff, a month']
+    wallet_id [name: 'ix_transactions_wallet_id']
+    (budget, budget_id) [name: 'ix_transactions_budget_budget_id', note: 'The logs of one item, such as the payments of an utang']
+  }
+  Note: 'Every log, one row each: gastos, utang payments, savings, borrowed cash. A move between budgets is two rows saved in one transaction, such as −500 in expenses and +500 in savings. Its day is created_at: a log cannot be back-dated. What is left or below zero in a budget is computed from these; the user fixes it with a move. FR-9, FR-10, FR-11, FR-13, FR-14, FR-15.'
+}
+
+Table finances.audit_events [headercolor: #1D1D1F] {
+  id uuid [pk, default: `gen_random_uuid()`]
+  occurred_at timestamptz [not null, default: `now()`]
+  recorded_at timestamptz [not null, default: `now()`]
+  occurred_date date [note: 'Generated from occurred_at, in UTC']
+  occurred_time time [note: 'Generated from occurred_at, in UTC']
+  category varchar(16) [not null, note: 'created, updated, deleted, or security for sign-ins and denied access']
+  description text [not null, note: 'One readable sentence, such as Deleted the gasto Lunch, 60 pesos']
+  action varchar(48) [not null, note: '<resource>.<verb>, e.g. transaction.delete']
+  outcome varchar(16) [not null, note: 'success, failure, denied']
+  severity varchar(16) [not null, note: 'info, warning, error, critical']
+  reason text
+  actor_type varchar(16) [not null, note: 'user, service, system, anonymous']
+  actor_id uuid [note: 'Who did it: id of neon_auth.user, without a foreign key']
+  actor_email varchar(320)
+  actor_role varchar(32)
+  session_hash char(64)
+  target_type varchar(48) [note: 'Table of the row, such as transactions']
+  target_id uuid [note: 'id of the row. No foreign key, because it can point to any table of the module']
+  target_label text
+  changes jsonb [note: 'Changed fields only, with before and after']
+  source_ip inet
+  geo_country varchar(64)
+  geo_city varchar(128)
+  user_agent text
+  request_id uuid
+  http_method varchar(8)
+  http_path text
+  http_status integer
+  page_path text
+  service varchar(32) [not null]
+  source varchar(16) [note: 'web, api, job']
+  version varchar(32) [note: 'The application version']
+  environment varchar(16)
+
+  checks {
+    `category in ('created', 'updated', 'deleted', 'security')` [name: 'ck_audit_events_category']
+  }
+  indexes {
+    occurred_at [name: 'ix_audit_events_occurred_at']
+    occurred_date [name: 'ix_audit_events_occurred_date']
+    request_id [name: 'ix_audit_events_request_id']
+    (action, occurred_at) [name: 'ix_audit_events_action_occurred_at']
+    (actor_id, occurred_at) [name: 'ix_audit_events_actor_id_occurred_at']
+    (target_type, target_id, occurred_at) [name: 'ix_audit_events_target_type_target_id_occurred_at']
+  }
+  Note: 'Who did what in finances, including the settings screens and account deletion. Append only. No foreign keys: an event outlives the row and the user it names'
+}
+
+Ref fk_incomes_wallets: finances.incomes.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_taxes_incomes: finances.taxes.income_id > finances.incomes.id [delete: cascade]
+Ref fk_offering_incomes: finances.offering.income_id > finances.incomes.id [delete: restrict]
+Ref fk_savings_incomes: finances.savings.income_id > finances.incomes.id [delete: restrict]
+Ref fk_expenses_incomes: finances.expenses.income_id > finances.incomes.id [delete: restrict]
+Ref fk_wants_incomes: finances.wants.income_id > finances.incomes.id [delete: restrict]
+Ref fk_debts_incomes: finances.debts.income_id > finances.incomes.id [delete: restrict]
+Ref fk_transactions_wallets: finances.transactions.wallet_id > finances.wallets.id [delete: restrict]
+
+TableGroup incomes [color: #2E7D5B, note: 'Incomes, less the deductions of taxes'] {
+  finances.incomes
+  finances.taxes
+}
+
+TableGroup our_budgets [color: #3B5B92, note: 'Offering, savings, expenses, wants and debts, split by the preferences'] {
+  finances.offering
+  finances.savings
+  finances.expenses
+  finances.wants
+  finances.debts
+}
+
+Ref: finances.offering.id ?<? finances.transactions.budget_id
+
+Ref: finances.savings.id ?<? finances.transactions.budget_id
+
+Ref: finances.expenses.id ?<? finances.transactions.budget_id
+
+Ref: finances.wants.id ?<? finances.transactions.budget_id
+
+Ref: finances.debts.id ?<? finances.transactions.budget_id

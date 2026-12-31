@@ -1,0 +1,313 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "wallets",
+        "schemaName": "finances",
+        "x": -457.34040717098964,
+        "y": -308.04420443472236
+      },
+      {
+        "name": "incomes",
+        "schemaName": "finances",
+        "x": 80.99572327873483,
+        "y": 84.13232764174566
+      },
+      {
+        "name": "taxes",
+        "schemaName": "finances",
+        "x": 98.89025452873483,
+        "y": 540.9335300239693
+      },
+      {
+        "name": "preferences",
+        "schemaName": "finances",
+        "x": -492.37312201473964,
+        "y": 96.88726906558833
+      },
+      {
+        "name": "debts",
+        "schemaName": "finances",
+        "x": 855.4874276651932,
+        "y": 1216.9184124220744
+      },
+      {
+        "name": "transactions",
+        "schemaName": "finances",
+        "x": 1614.2060074410178,
+        "y": 328.3162582996207
+      },
+      {
+        "name": "audit_events",
+        "schemaName": "finances",
+        "x": -446.9672285063511,
+        "y": 464.3176891433842
+      },
+      {
+        "name": "offering",
+        "schemaName": "finances",
+        "x": 890.4990670898335,
+        "y": -198.2801743261937
+      },
+      {
+        "name": "savings",
+        "schemaName": "finances",
+        "x": 888.3061959960835,
+        "y": 132.13232764174563
+      },
+      {
+        "name": "expenses",
+        "schemaName": "finances",
+        "x": 890.4990670898335,
+        "y": 494.77701729810883
+      },
+      {
+        "name": "wants",
+        "schemaName": "finances",
+        "x": 888.3061959960835,
+        "y": 850.5288076756021
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "incomes",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "taxes",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "firstEndpointSide": "left",
+        "secondEndpointSide": "left",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "transactions",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": [
+          {
+            "x": 1465.0225766511303,
+            "y": 536.3162582996207
+          },
+          {
+            "x": 1465.0225766511303,
+            "y": -260.04420443472236
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "offering",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": [
+          {
+            "x": 607.8456347490593,
+            "y": -22.280174326193702
+          },
+          {
+            "x": 607.8456347490593,
+            "y": 132.13232764174566
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "savings",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": [
+          {
+            "x": 613.0496045274272,
+            "y": 308.13232764174563
+          },
+          {
+            "x": 613.0496045274272,
+            "y": 132.13232764174566
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "expenses",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": [
+          {
+            "x": 612.5709387429912,
+            "y": 670.7770172981088
+          },
+          {
+            "x": 612.5709387429912,
+            "y": 132.13232764174566
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "wants",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": [
+          {
+            "x": 611.4745031961162,
+            "y": 1026.5288076756021
+          },
+          {
+            "x": 611.4745031961162,
+            "y": 132.13232764174566
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "debts",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "offering",
+        "firstSchemaName": "finances",
+        "firstRelation": "0..1",
+        "secondFieldNames": [
+          "budget_id"
+        ],
+        "secondTableName": "transactions",
+        "secondSchemaName": "finances",
+        "secondRelation": "0..*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "savings",
+        "firstSchemaName": "finances",
+        "firstRelation": "0..1",
+        "secondFieldNames": [
+          "budget_id"
+        ],
+        "secondTableName": "transactions",
+        "secondSchemaName": "finances",
+        "secondRelation": "0..*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "expenses",
+        "firstSchemaName": "finances",
+        "firstRelation": "0..1",
+        "secondFieldNames": [
+          "budget_id"
+        ],
+        "secondTableName": "transactions",
+        "secondSchemaName": "finances",
+        "secondRelation": "0..*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "wants",
+        "firstSchemaName": "finances",
+        "firstRelation": "0..1",
+        "secondFieldNames": [
+          "budget_id"
+        ],
+        "secondTableName": "transactions",
+        "secondSchemaName": "finances",
+        "secondRelation": "0..*",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}
