@@ -33,14 +33,14 @@ see [AGENTS.md](../AGENTS.md).
 | Concern | Decision | Reason |
 |---|---|---|
 | Tables | Defined only in `docs/erd/database-design.dbml` and `05-schema.md`. The project rules in 05 §8 replace the defaults there | One place to change a table |
-| Modules | `finances` in Release 1, `ai-assistant` in Release 2: K.A.L.L.E.N, with LangGraph and LangChain, calling the same interfaces as the screens | The tracker must work without AI |
+| Modules | `finances`, `settings` and `ai-assistant` (§4). K.A.L.L.E.N, with LangChain (createAgent), calls the same interfaces as the screens | The tracker works the same with or without the assistant |
 | Hosting | Local now, Vercel later | The owner decides the hosting details later |
 | Sign-in | Neon Auth, Google only. Our migrations never change `neon_auth`. Ending a session after 7 idle days is still to be verified | Neon Auth keeps the users and sessions |
 | Totals | Balances, what is left and the amount a day are computed in services, never stored or left to AI | The system computes the amounts, so they always match the logs |
-| Money moves | `deductions` is money out of a wallet, `additions` is money in. A transfer is one of each, linked, in one transaction | A transfer is counted once in the budget |
-| Plan and paydays | `budgets` holds the percent, `allocations` the pesos of each payday. A payday is made on a visit, not by a scheduled job, and only once when two visits come together | Every payday is made from the setup, and a change in the plan does not change past ones |
+| Money moves | `transactions` holds every log, with a signed amount: negative out, positive in. A transfer between wallets, or a move between budgets, is two rows in one database transaction | A transfer or move is counted once |
+| Plan and paydays | Always five budgets. `settings` › `preferences` holds their percent or pesos, `settings` › `payday` the defaults each payday is made from, and `finances` › `income` each payday and its taxes. A payday is made on a visit, not by a scheduled job, and only once when two visits come together | Every payday is made from the setup, and a change in the plan does not change past ones |
 | Account deletion | Deletes the user's rows, then the Neon Auth user | The user can delete their account and all their data |
-| Shop links | Release 2: the server may fetch a pasted link, only under the limits in 06 §6. An exception to 06 A01 | K.A.L.L.E.N compares the products and prices in links the user pastes |
+| AI | K.A.L.L.E.N only proposes. A write happens after the user taps Save, through the same `actions.ts` → `service.ts` path as a form. It reads images only; it never fetches a link | Nothing changes the user's money without them, and no exception to 06 A01 |
 
 ## 3. Stack
 
@@ -113,8 +113,9 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 
 | Module | Folder | Domains |
 |---|---|---|
-| `finances` | `(protected)/(portal)/(finances)/` | `wallets`, `budgets`, `transactions`, `insights`, `settings`, `audit` |
-| `ai-assistant` (Release 2) | `(protected)/(portal)/(ai-assistant)/` | `audit`; the others are defined in Release 2 |
+| `finances` | `(protected)/(portal)/(finances)/` | `wallets`, `income`, `offering`, `savings`, `expenses`, `wants`, `debts`, `insights`, `audit` |
+| `settings` | `(protected)/(portal)/(settings)/` | `payday`, `preferences`, `account`, `audit` |
+| `ai-assistant` | `(protected)/(portal)/(ai-assistant)/` | `chat`, `audit` |
 
 - A module is a route group, its name in parentheses: `(finances)`. It only groups domains, holds no code of its own, and is not in the URL
 - Two modules never have a domain with the same page URL
@@ -124,14 +125,21 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 **Domains**
 <!-- open: one row per domain — its folder in its module, app/(protected)/(portal)/(<module>)/, a real name in kebab-case such as procurement, and what it is responsible for. Its tables are in 05 §8 and the ERD -->
 
-| Domain | Responsible for |
-|--------|-----------------|
-| `wallets` | Banks, e-wallets and cash, their logos, which ones hold ipon |
-| `budgets` | The plan: budgets, percents, and the categories inside them, with bills, utang and goals |
-| `transactions` | All money that moves: sahod, mandatory deductions, paydays, gastos, ipon, transfers, payments, and every balance |
-| `insights` | Spending comparison and forecast |
-| `settings` | Workdays, Home layout, account deletion |
-| `audit` | The activity log of its module |
+| Module | Domain | Responsible for |
+|--------|--------|-----------------|
+| `finances` | `wallets` | Banks, e-wallets and cash as labels, with their logos: where income lands and money is kept. Every log (`transactions`), transfers between wallets, and every balance, computed from the logs |
+| `finances` | `income` | The real sahod of each payday, its taxes, new incomes (one-time, or recurring with their own date and split), and splitting them into the five budgets |
+| `finances` | `offering` | Tithes and offering, and the categories inside it |
+| `finances` | `savings` | Ipon, emergency fund, retirement, the categories inside it, and every goal, whichever of Offering, Savings, Expenses or Wants it is in |
+| `finances` | `expenses` | Daily and regular expenses, bills, the categories inside it, and the amount a day |
+| `finances` | `wants` | Wants, and the categories inside it |
+| `finances` | `debts` | Debts is one of the five budgets. Utang the user adds, and what was overspent turned into utang. Each payment names the budget its money comes from |
+| `finances` | `insights` | Spending comparison and the forecast of future gastos |
+| `settings` | `payday` | The payday dates, any days of the month (15th and 30th or 31st by default, one a month is enough, each can be turned off and on), the default income of each, and its taxes: what each payday is made from. A change applies from the next payday |
+| `settings` | `preferences` | How paydays are split, By percent or Manual, and the percent or pesos of the five budgets (one default, 10/20/50/20/0, no presets); Home layout; K.A.L.L.E.N scolding on or off. Kept in `finances.preferences` |
+| `settings` | `account` | Account deletion |
+| `ai-assistant` | `chat` | K.A.L.L.E.N: the conversation, reading images, and the Save / Edit / Not now proposals |
+| every module | `audit` | The activity log of its module. No page, so no URL |
 
 **Domain rules**
 
@@ -154,9 +162,9 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 
 **Routes**
 
-- Route groups are `(auth)`, `(protected)`, `(portal)`, and one for each module, such as `(finances)`. Ask me before adding another
-- A domain's pages are in `(portal)/(<module>)/<domain>/`. Only the domain is in the URL: `/wallets`. `budgets` has no page: each budget is shown at `/transactions/[budget]` (04 §8). A module has no page of its own. No two pages serve the same URL
-- A sub-domain has a URL only when it has a `page.tsx`. A route folder that is not a feature, such as `transactions/new/`, holds only its page files
+- Route groups are `(auth)`, `(protected)`, `(portal)`, and one for each module: `(finances)`, `(settings)`, `(ai-assistant)`. Ask me before adding another
+- A domain's pages are in `(portal)/(<module>)/<domain>/`. Only the domain is in the URL: `/wallets`, `/expenses`, `/preferences`, `/chat` (04 §8). A module has no page of its own. No two pages serve the same URL
+- A sub-domain has a URL only when it has a `page.tsx`. A route folder that is not a feature holds only its page files
 - `/onboarding` is in `(protected)`, outside `(portal)`, because it has no signed-in shell
 - `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`;
   `(portal)/layout.tsx` sends an unfinished user to `/onboarding`. Both are navigation: services still check every call
@@ -167,6 +175,7 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 Read    page.tsx ─▶ interface.ts ─▶ service.ts ─▶ Prisma ─▶ PostgreSQL
 Write   form ─▶ actions.ts ───────▶ service.ts ─▶ Prisma ─▶ PostgreSQL
 Domain  service.ts ─▶ another domain's interface.ts
+AI      chat service.ts ─▶ interface.ts to read; a proposal ─▶ Save ─▶ actions.ts ─▶ service.ts
 ```
 
 | Need | Where | Rule |

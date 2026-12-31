@@ -294,7 +294,7 @@ repository, grouped by domain. The `database-design` skill makes it, with the re
 
 **Project rules**, replacing the defaults in §4 to §7:
 
-- One PostgreSQL schema per module, not per domain: `finances` holds all the tables of its domains
+- One PostgreSQL schema per module, not per domain: `finances`, `settings` and `ai_assistant` each hold all the tables of their module's domains
 - Each module has its own `audit_events`, in its schema and not in `public`. It adds `category` and `description`
 - Every table except `audit_events` has `created_at` and `created_by` only: no `updated_*`, `deleted_*` or `version`. A delete is real, and
   `audit_events` keeps the old values. Where §7 checks `version`, use a constraint or `select … for update`
@@ -302,20 +302,22 @@ repository, grouped by domain. The `database-design` skill makes it, with the re
 - The ERD has no `database-design.md` beside it
 
 <!-- open: grouped by domain, one row per resource, from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — its domain, name (the Prisma model and the zod schemas share it), its key fields with their limits, which of read / create / update / filters it needs, and its relations -->
-From `docs/erd/database-design.dbml`. All are in the `finances` schema, with `user_id` to `neon_auth.user`. R, C, U, F: read, create, update, filters. Limits: names 60 characters, descriptions 200, money above 0 with 2 decimals, percent 0 to 100 with 2 decimals.
+From `docs/erd/database-design.dbml`, grouped by the modules and domains of 02 §4. Each table is in the schema of its module, with `user_id` to `neon_auth.user`. R, C, U, F: read, create, update, filters. Limits: names 60 characters, descriptions 200, money with 2 decimals (above 0, but a log's amount is signed and never 0), percent 0 to 100 with 2 decimals.
 
-| Domain | Resource | Key fields | Schemas | Relations |
-|---|---|---|---|---|
-| wallets | Wallet | name, kind, icon, opening_balance (0 or more), opened_on, is_savings | R C U | |
-| budgets | Budget | name, icon, list, percent or amount (one only), is_daily | R C U | |
-| budgets | Category | name, icon, kind, amount (optional), total_amount (debt and goal only) | R C U | Budget |
-| transactions | Income | name, amount, received_on, schedule, day_of_month | R C U F | Wallet |
-| transactions | Allocation | percent, amount | R C U | Income, Budget |
-| transactions | Deduction | name, target_amount (0 or more, default 0), amount, dated_on, schedule | R C U F | Wallet; at most one of Income, Budget, Category |
-| transactions | Addition | name, target_amount (0 or more, default 0), amount, dated_on, schedule | R C U F | Wallet, Deduction, Income; at most one of Budget, Category |
-| settings | Preference | workdays, home_layout | R U | |
+| Module | Domain | Resource | Key fields | Schemas | Relations |
+|---|---|---|---|---|---|
+| finances | wallets | Wallet | name, description, kind (wallet or bank), icon | R C U | |
+| finances | wallets | Transaction | type (typed, default Expense), amount (signed, not 0), target_amount (0 or more, default 0), budget, budget_id, name, description; dated by created_at | R C U F | Wallet (optional); an item of its budget (optional) |
+| finances | income | Income | name, description, kind (sahod, recurring or one_time), amount, received_on, day_of_month, is_on | R C U F | Wallet |
+| finances | income | Tax | name, amount | R C U | Income |
+| finances | offering, savings, expenses, wants | Category | name, description, amount (optional); is_bill in expenses; total_amount (the target of a goal) in savings and wants | R C U | Income |
+| finances | debts | Debt | name, description, amount (optional, each payday), total_amount (the whole utang) | R C U | Income |
+| finances | settings › preferences | Preference | split_mode, offering_split, savings_split, expenses_split, wants_split, debts_split, home_layout, is_scolding_on | R U | |
+| ai_assistant | chat | none | Chats are not kept: only `ai_assistant.audit_events` | | |
 
-Onboarding has one input schema of its own, made from those of Wallet, Income, Budget and Category, because it is saved at once (FR-2).
+Onboarding has one input schema of its own, made from those of Wallet, Income, Tax, Preference and Category, because it is saved at once (FR-2).
+
+Settings has no schema of its own: its screens read and write `finances.preferences` and `finances.incomes`. Each budget item (`offering`, `savings`, `expenses`, `wants`, `debts`) is its own table; `transactions.budget` says which one `budget_id` points at, checked by the service.
 
 The suggested tables and schemas are a starting point. When one changes, update the DBML and
-this table in the same change. The naming, one schema per domain, normalization, index and transaction rules, field types and `audit_events` above are not open for change, except by the project rules in this section.
+this table in the same change. The naming, one schema per module, normalization, index and transaction rules, field types and `audit_events` above are not open for change, except by the project rules in this section.

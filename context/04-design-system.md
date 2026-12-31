@@ -176,21 +176,28 @@ Rounded cards and controls, 1 px borders, hairlines between rows, no shadows. On
 | `/sign-in` | Public | Continue with Google | FR-1 |
 | `/terms`, `/privacy` | Public | Read | None |
 | `/onboarding` | New user | Save the setup | FR-2, FR-3, FR-4 |
-| `/home` | User | See what is left until the next payday | FR-7, FR-8, FR-9 |
-| `/transactions` | User | See the budgets, paydays and logs; find, edit or delete a log; add other income | FR-3, FR-5, FR-6, FR-11 |
-| `/transactions/new` | User | Save an expense | FR-10 |
-| `/transactions/[budget]` | User | See and change one budget: its percent, logs and categories, with their bills, utang and goals | FR-3, FR-9, FR-12, FR-14, FR-15 |
+| `/home` | User | See what is left until the next payday | FR-7, FR-9 |
 | `/wallets` | User | Add a wallet, move money, see ipon | FR-13 |
+| `/income` | User | See the paydays; edit one payday, allocate its money, add a new income, one-time or recurring | FR-5, FR-6 |
+| `/offering` | User | See what is left in Offering, its logs, categories and goals; find, edit or delete a log | FR-11, FR-12, FR-15 |
+| `/savings` | User | See ipon and goals; add money to a goal, allocate what is left | FR-9, FR-11, FR-12, FR-15 |
+| `/expenses` | User | See what is left in Expenses, the amount a day, its bills, logs, categories and goals | FR-11, FR-12, FR-15 |
+| `/wants` | User | See what is left in Wants, its logs, categories and goals; add money to a goal | FR-11, FR-12, FR-15 |
+| `/debts` | User | See every utang and what is left; pay one from a budget | FR-9, FR-14 |
 | `/insights` ("Analytics") | User | Compare spending and see the forecast | FR-16 |
-| `/settings` | User | Change the sahod, mandatory deductions, workdays, Home layout or account | FR-4, FR-17, FR-18 |
+| `/payday` | User | Change the paydays, the default sahod and its taxes | FR-4 |
+| `/preferences` | User | Pick By percent or Manual and change the percent or pesos of the five budgets; change Home layout and K.A.L.L.E.N scolding | FR-3, FR-17, FR-24 |
+| `/account` | User | Delete the account | FR-18 |
+| `/chat` ("K.A.L.L.E.N") | User | Tell or show K.A.L.L.E.N something, then Save, Edit or Not now | FR-19, FR-20, FR-21, FR-22, FR-23 |
 
-- `[budget]` is the budget's name in kebab-case: `/transactions/savings`, `/transactions/expenses`. A budget cannot be named "New", because `/new` is the form
-- Paydays, goals, utang, budgets and categories have no route of their own. Adding or editing one opens a dialog, or a bottom sheet on a phone
+- The five budgets are fixed, so each has its own page: `/offering`, `/savings`, `/expenses`, `/wants`, `/debts`
+- Add expense has no route: it opens from Add, in any of the five budgets (FR-10)
+- Paydays, goals, utang and categories have no route of their own. Adding or editing one opens a dialog, or a bottom sheet on a phone
 
 **App layout**
 <!-- open: the shell of each kind of screen — sign-in, the signed-in app (navigation, header, content), dashboard, list, detail, form — and how it changes on a phone -->
-- **Phone:** bottom bar with Home, Analytics, Add (center), Transactions, Settings, because goals are optional (Business rules). K.A.L.L.E.N takes the last place in Release 2, and Settings moves
-- **Tablet:** dark icon rail with labels. **Desktop:** dark sidebar; the assistant panel on the right waits for Release 2
+- **Phone:** bottom bar with Home, Analytics, Add (center), Wallets, K.A.L.L.E.N. The five budgets and Income open from their part on Home. The settings pages (`/payday`, `/preferences`, `/account`) open from the account menu in the header
+- **Tablet:** dark icon rail with labels. **Desktop:** dark sidebar, and the K.A.L.L.E.N panel on the right. `/chat` is its full screen on a phone and tablet
 - **Sign-in:** logo, one line, one Google button, no navigation
 - **Add expense:** full screen on a phone, dialog on larger screens. **Pay:** bottom sheet on a phone
 - **Detail:** back link, dark card, then rows
@@ -262,9 +269,10 @@ The cost of being wrong decides the pattern. Reversible actions run at once and 
 ## 15. Project UI/UX Rules
 <!-- open: rules from docs/ui-ux/ that add to or replace the sections above, one line each with a link to the file that has the detail — or "None: standard admin layout" -->
 - `text-display` (56 px) and `text-total` (40 px) are theme tokens, and body is `text-base`, replacing §7 (`docs/ui-ux/components/Colours, type and icons.png`)
-- Home has one part for each budget the user has, not a fixed four, plus Left to pay and a Today section with the amount a day (`docs/ui-ux/pages/Phone · Home with four parts.png`, FR-7). A part with no data is not shown
-- Screens in `docs/ui-ux/pages/` that show something on hold are built without it: due dates, shop, prices, day changes (00, Out of scope)
+- Home has one part for each of the four budgets, plus Left to pay and a Today section with the amount a day (`docs/ui-ux/pages/Phone · Home with four parts.png`, FR-7). A part with no data is not shown
+- Screens in `docs/ui-ux/pages/` that show something on hold are built without it: due dates, shop, prices (00, Out of scope)
 - Percent and pesos of a budget sit side by side, and typing one updates the other (FR-3)
-- Hide "or tell the assistant" and the Assistant tab in Release 1 (`docs/ui-ux/pages/Phone · Add expense.png`)
+- Add expense shows "or tell the assistant", which opens K.A.L.L.E.N (`docs/ui-ux/pages/Phone · Add expense.png`)
+- K.A.L.L.E.N's proposals use the "work the system proposes" pattern in §12: a preview, then Save / Edit / Not now (FR-19 to FR-23)
 - A wallet shows its bank's logo beside its name, an exception to §9. Without a logo file it shows Lucide `landmark` for a bank, `wallet` for an e-wallet and `banknote` for cash (FR-2, FR-13)
 - An estimate says it is one and shows how it was computed (`docs/ui-ux/pages/Phone · Forecast.png`)

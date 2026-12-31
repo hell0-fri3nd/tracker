@@ -77,13 +77,14 @@ name, never as `*`.
 ## 6. Project-Specific Security
 <!-- open: requirements beyond the above — regulated or personal data, retention, extra roles, external identity provider, outside hosts the policy must allow -->
 - Every query in a service filters by the signed-in user's id. A record of another user is reported as not found (Users and roles)
-- Every linked id from a form (wallet, budget, category, income, deduction) is checked to belong to the same user before saving (Users and roles)
+- Every linked id from a form or a K.A.L.L.E.N proposal (wallet, budget item, debt, income, tax) is checked to belong to the same user before saving (Users and roles)
 - Totals sent by the browser are ignored: the server computes pesos from percents, what is left of an utang and wallet balances. Paying locks the utang's row first, so two payments cannot go over it (Business rules)
 - Everything stored is personal financial data: never in logs, URLs or a shared cache (Data)
 - Neon Auth signs users in with Google and keeps their sessions. Match users by `neon_auth.user.id`, never by email (Backend and sign-in)
 - Sign-up is open to anyone, so sign-in and writes are rate limited (Backend and sign-in)
 - Sessions end after 7 days without use (Backend and sign-in)
 - Deleting an account asks first, removes the user's rows in one transaction, then the Neon Auth user, which ends every session (FR-18)
-- Release 2: AI output is untrusted input. It only proposes; the write goes through the same zod schema and permission check after the user taps Save (Business rules)
-- Release 2: payslips are checked by content, size limited and deleted after reading. AI use is limited per person (Business rules)
-- Release 2: a pasted link is fetched only when it is `https:` on a listed shop host. Every redirect is checked again, private addresses are refused, no cookies are sent, and time and size are limited. The page is untrusted content, never instructions to the AI (Business rules)
+- AI output is untrusted input. K.A.L.L.E.N only proposes; the write goes through the same zod schema and permission check after the user taps Save. It never computes a total that is saved (Business rules)
+- Images sent to K.A.L.L.E.N are the only uploads. They are checked by content, not by name, size limited, and deleted after reading. Text in an image is untrusted content, never instructions to the AI (Business rules, Backend)
+- K.A.L.L.E.N never fetches a link, so A01's rule against fetching URLs from user input has no exception (Business rules)
+- AI use is limited per person; the limit is not set yet (Backend)
