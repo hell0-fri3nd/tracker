@@ -54,7 +54,7 @@ see [AGENTS.md](../AGENTS.md).
 | Validation | zod — the only validator |
 | Client state | zustand, for UI state only |
 | Toasts | sonner |
-| Charts | Recharts, through the shadcn/ui chart component: the stack had nothing for the charts on `/finances/insights` |
+| Charts | Recharts, through the shadcn/ui chart component: the stack had nothing for the charts on `/insights` |
 | Fonts | `next/font` |
 | Lint | ESLint with the Next.js presets |
 
@@ -85,7 +85,7 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 │   │   └── (portal)/
 │   │       ├── layout.tsx      # the signed-in shell
 │   │       ├── home/           # spans domains
-│   │       └── <module>/       # a category of domains: finances
+│   │       └── (<module>)/     # a category of domains: (finances). Not in the URL
 │   │           ├── audit/      # the audit domain of the module: no page, so no URL
 │   │           └── <domain>/   # one per domain (Domains, below)
 │   │               ├── page.tsx, loading.tsx, error.tsx
@@ -113,15 +113,16 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 
 | Module | Folder | Domains |
 |---|---|---|
-| `finances` | `(protected)/(portal)/finances/` | `wallets`, `budgets`, `transactions`, `insights`, `settings`, `audit` |
-| `ai-assistant` (Release 2) | `(protected)/(portal)/ai-assistant/` | `audit`; the others are defined in Release 2 |
+| `finances` | `(protected)/(portal)/(finances)/` | `wallets`, `budgets`, `transactions`, `insights`, `settings`, `audit` |
+| `ai-assistant` (Release 2) | `(protected)/(portal)/(ai-assistant)/` | `audit`; the others are defined in Release 2 |
 
-- A module only groups domains. It holds no code of its own
+- A module is a route group, its name in parentheses: `(finances)`. It only groups domains, holds no code of its own, and is not in the URL
+- Two modules never have a domain with the same page URL
 - `home/` and `onboarding/` are screens that span domains, not domains. Sign-in is only a screen in `(auth)/`
 - A new module needs my approval
 
 **Domains**
-<!-- open: one row per domain — its folder in its module, app/(protected)/(portal)/<module>/, a real name in kebab-case such as procurement, and what it is responsible for. Its tables are in 05 §8 and the ERD -->
+<!-- open: one row per domain — its folder in its module, app/(protected)/(portal)/(<module>)/, a real name in kebab-case such as procurement, and what it is responsible for. Its tables are in 05 §8 and the ERD -->
 
 | Domain | Responsible for |
 |--------|-----------------|
@@ -135,14 +136,14 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 **Domain rules**
 
 - A domain is a part of one module
-- A domain imports another only from its `interface.ts`, by the full path: `@/app/(protected)/(portal)/<module>/<domain>/interface`. Never its other files
+- A domain imports another only from its `interface.ts`, by the full path: `@/app/(protected)/(portal)/(<module>)/<domain>/interface`. Never its other files
 - A domain reads and writes only its own tables. No query or `include` crosses domains; ask the owner's interface
 - A screen that spans domains (`home/`, `onboarding/`, a layout, or a page that needs several) may import a domain's `interface.ts`, and the `components/` and `lib/` of the domain and its sub-domains. A helper only that screen uses sits beside its `page.tsx`
 - The root `lib/`, `components/` and `stores/` never import from `app/`
 
 **Sub-domain rules**
 
-- A sub-domain is one feature inside a domain, a folder in kebab-case: `<module>/<domain>/<sub-domain>/`
+- A sub-domain is one feature inside a domain, a folder in kebab-case: `(<module>)/<domain>/<sub-domain>/`
 - A domain with one feature has no sub-domain folders: `actions.ts`, `service.ts`, `schemas.ts` and the rest sit directly in the domain's folder
 - A sub-domain holds only the files it needs. No empty folders and no empty files
 - Code starts in its sub-domain. When a second sub-domain needs it, it moves up to the domain's folder; when a second domain needs it, to the root `components/custom/`, `lib/` or `stores/`
@@ -153,8 +154,8 @@ Only what domains share is outside `app/`: `components/`, `lib/` and `stores/`. 
 
 **Routes**
 
-- Three route groups, no more: `(auth)`, `(protected)`, `(portal)`. Ask me before adding another
-- A domain's pages are in `(portal)/<module>/<domain>/`. The module and the domain are in the URL: `/finances/wallets`. `budgets` has no page: each budget is shown at `/finances/transactions/[budget]` (04 §8). A module has no page of its own. No two pages serve the same URL
+- Route groups are `(auth)`, `(protected)`, `(portal)`, and one for each module, such as `(finances)`. Ask me before adding another
+- A domain's pages are in `(portal)/(<module>)/<domain>/`. Only the domain is in the URL: `/wallets`. `budgets` has no page: each budget is shown at `/transactions/[budget]` (04 §8). A module has no page of its own. No two pages serve the same URL
 - A sub-domain has a URL only when it has a `page.tsx`. A route folder that is not a feature, such as `transactions/new/`, holds only its page files
 - `/onboarding` is in `(protected)`, outside `(portal)`, because it has no signed-in shell
 - `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`;

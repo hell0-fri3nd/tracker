@@ -6,8 +6,8 @@ live in the `schemas.ts` of their sub-domain, and every type is inferred from on
 
 ## 1. Files and Naming
 
-One file per sub-domain: `<module>/<domain>/<sub-domain>/schemas.ts`. Schemas that two sub-domains share, and those of a
-domain without sub-domains, are in `<module>/<domain>/schemas.ts` (02 §4).
+One file per sub-domain: `(<module>)/<domain>/<sub-domain>/schemas.ts`. Schemas that two sub-domains share, and those of a
+domain without sub-domains, are in `(<module>)/<domain>/schemas.ts` (02 §4).
 
 | Schema | Name | Used by |
 |---|---|---|

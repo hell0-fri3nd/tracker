@@ -170,21 +170,21 @@ Fonts are loaded once with `next/font` in `app/layout.tsx`.
 Rounded cards and controls, 1 px borders, hairlines between rows, no shadows. One dark card per phone screen, holding its main number. Do not mix in gradients or other accent colors (`docs/ui-ux/pages/`).
 
 **Screens**
-<!-- open: one row per screen — its route, the user role that reaches it ("public" when no sign-in is needed), the single primary action on it, and its requirements in 01. A domain's screen starts with its module, then the domain: /finances/expenses -->
+<!-- open: one row per screen — its route, the user role that reaches it ("public" when no sign-in is needed), the single primary action on it, and its requirements in 01. A domain's screen starts with the domain, without its module: /wallets -->
 | Route | User role | Primary action | Requirements |
 |-------|-----------|----------------|--------------|
 | `/sign-in` | Public | Continue with Google | FR-1 |
 | `/terms`, `/privacy` | Public | Read | None |
 | `/onboarding` | New user | Save the setup | FR-2, FR-3, FR-4 |
 | `/home` | User | See what is left until the next payday | FR-7, FR-8, FR-9 |
-| `/finances/transactions` | User | See the budgets, paydays and logs; find, edit or delete a log; add other income | FR-3, FR-5, FR-6, FR-11 |
-| `/finances/transactions/new` | User | Save an expense | FR-10 |
-| `/finances/transactions/[budget]` | User | See and change one budget: its percent, logs and categories, with their bills, utang and goals | FR-3, FR-9, FR-12, FR-14, FR-15 |
-| `/finances/wallets` | User | Add a wallet, move money, see ipon | FR-13 |
-| `/finances/insights` ("Analytics") | User | Compare spending and see the forecast | FR-16 |
-| `/finances/settings` | User | Change the sahod, mandatory deductions, workdays, Home layout or account | FR-4, FR-17, FR-18 |
+| `/transactions` | User | See the budgets, paydays and logs; find, edit or delete a log; add other income | FR-3, FR-5, FR-6, FR-11 |
+| `/transactions/new` | User | Save an expense | FR-10 |
+| `/transactions/[budget]` | User | See and change one budget: its percent, logs and categories, with their bills, utang and goals | FR-3, FR-9, FR-12, FR-14, FR-15 |
+| `/wallets` | User | Add a wallet, move money, see ipon | FR-13 |
+| `/insights` ("Analytics") | User | Compare spending and see the forecast | FR-16 |
+| `/settings` | User | Change the sahod, mandatory deductions, workdays, Home layout or account | FR-4, FR-17, FR-18 |
 
-- `[budget]` is the budget's name in kebab-case: `/finances/transactions/savings`, `/finances/transactions/expenses`. A budget cannot be named "New", because `/new` is the form
+- `[budget]` is the budget's name in kebab-case: `/transactions/savings`, `/transactions/expenses`. A budget cannot be named "New", because `/new` is the form
 - Paydays, goals, utang, budgets and categories have no route of their own. Adding or editing one opens a dialog, or a bottom sheet on a phone
 
 **App layout**
