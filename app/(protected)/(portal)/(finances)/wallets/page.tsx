@@ -5,7 +5,7 @@ import { Wallet } from 'lucide-react';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
 import { monthOf } from '@/lib/dates';
 import { compareMoney } from '@/lib/money';
-import { getToday } from '@/lib/today';
+import { readToday } from '@/lib/today';
 
 import CustomWalletButton from './components/custom-wallet-button';
 import CustomWalletsView from './components/custom-wallets-view';
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Wallets' };
 
 const WalletsPage = async ({ searchParams }: PageProps<'/wallets'>) => {
   const parsed = logFiltersSchema.parse(await searchParams);
-  const today = getToday();
+  const today = await readToday();
   const filters = { ...parsed, month: parsed.month ?? monthOf(today) };
   const holdings = await listWalletHoldings();
   const wallets = holdings.toSorted((a, b) => compareMoney(b.balance, a.balance));

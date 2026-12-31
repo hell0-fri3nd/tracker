@@ -11,7 +11,7 @@ import CustomViewTabs from '@/components/custom/custom-view-tabs';
 import { getLinkButtonClasses } from '@/components/custom/link-button-classes';
 import { formatMonth, monthOf } from '@/lib/dates';
 import { ROUTES } from '@/lib/routes';
-import { getToday } from '@/lib/today';
+import { readToday } from '@/lib/today';
 
 import CustomSpending from './comparison/components/custom-spending';
 import { insightFiltersSchema } from './comparison/schemas';
@@ -25,7 +25,7 @@ const InsightsPage = async ({ searchParams }: PageProps<'/insights'>) => {
   const params = await searchParams;
   const { view } = insightViewSchema.parse(params);
   const filters = insightFiltersSchema.parse(params);
-  const month = filters.month ?? monthOf(getToday());
+  const month = filters.month ?? monthOf(await readToday());
   const isForecast = view === 'forecast';
   const [spending, months, forecast] = await Promise.all([
     isForecast ? null : getSpending(month),
