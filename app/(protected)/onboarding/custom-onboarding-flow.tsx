@@ -7,8 +7,7 @@ import { ChevronLeft } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 
-import CustomPlanStep from '@/app/(protected)/(portal)/(finances)/budgets/plan/components/custom-plan-step';
-import CustomIncomeStep from '@/app/(protected)/(portal)/(finances)/transactions/incomes/components/custom-income-step';
+import CustomIncomeStep from '@/app/(protected)/(portal)/(finances)/income/incomes/components/custom-income-step';
 import CustomWalletsStep from '@/app/(protected)/(portal)/(finances)/wallets/components/custom-wallets-step';
 import CustomLogo from '@/components/custom/custom-logo';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
@@ -21,6 +20,8 @@ import { cn } from '@/lib/utils';
 import { ONBOARDING_STEPS, useOnboardingStore } from '@/stores/onboarding-store';
 
 import { finishSetup } from './actions';
+import CustomBudgetsStep from './custom-budgets-step';
+import { toSetupPlan } from './setup-budgets';
 import { SETUP_FIELD_BY_STEP, sortSetupErrors } from './setup-errors';
 
 const COPY = {
@@ -34,7 +35,7 @@ const COPY = {
   },
   budgets: {
     title: 'Your budgets',
-    hint: 'Keep these budgets, or change a percentage.',
+    hint: 'Every payday is split into these five budgets. Keep them, or change how much each one gets.',
   },
 } as const satisfies Record<(typeof ONBOARDING_STEPS)[number], { title: string; hint: string }>;
 
@@ -58,12 +59,13 @@ const CustomOnboardingFlow = () => {
   const incomes = useOnboardingStore((state) => state.incomes);
   const hasSecond = useOnboardingStore((state) => state.hasSecond);
   const budgets = useOnboardingStore((state) => state.budgets);
+  const splitMode = useOnboardingStore((state) => state.splitMode);
   const step = ONBOARDING_STEPS[stepIndex] ?? 'wallets';
   const isLast = stepIndex === LAST_STEP_INDEX;
   const setup = {
     wallets: wallets.filter(({ isPicked }) => isPicked),
     incomes: hasSecond ? [incomes.first, incomes.second] : [incomes.first],
-    plan: { budgets },
+    plan: toSetupPlan(budgets, splitMode, incomes.first),
     categories: [],
   };
   const serverErrors = failure ? keepUneditedErrors(failure.fieldErrors, failure.sent, setup) : {};
@@ -156,7 +158,7 @@ const CustomOnboardingFlow = () => {
         <CustomIncomeStep serverErrors={stepErrors} onComplete={handleComplete}>{actions}</CustomIncomeStep>
       ) : null}
       {step === 'budgets' ? (
-        <CustomPlanStep serverErrors={stepErrors} onComplete={handleComplete}>{actions}</CustomPlanStep>
+        <CustomBudgetsStep serverErrors={stepErrors} onComplete={handleComplete}>{actions}</CustomBudgetsStep>
       ) : null}
     </div>
   );

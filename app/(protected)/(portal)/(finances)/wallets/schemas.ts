@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import { dateSchema } from '@/lib/dates';
-import { nameSchema } from '@/lib/form';
+import { nameSchema, noteSchema } from '@/lib/form';
 import { WALLET_ICON_NAMES } from '@/lib/icon-names';
-import { amountSchema, amountTextSchema, moneyOrZeroSchema } from '@/lib/money';
+import { amountSchema, moneyOrZeroSchema } from '@/lib/money';
 
 export const walletIconSchema = z.enum(WALLET_ICON_NAMES, 'Choose a wallet type');
 
@@ -17,6 +17,7 @@ export const walletSchema = z.object({
   openingBalance: amountSchema,
   openedOn: dateSchema,
   isSavings: z.boolean(),
+  note: z.string().max(200).nullable().default(null),
 });
 
 export type Wallet = z.infer<typeof walletSchema>;
@@ -45,20 +46,21 @@ export const setupWalletsSchema = z
     'Two wallets have the same name. Remove one of them',
   );
 
+export const addWalletSchema = createWalletSchema
+  .omit({ isSavings: true })
+  .extend({ note: noteSchema });
+
+export type AddWallet = z.infer<typeof addWalletSchema>;
+
 export const updateWalletSchema = createWalletSchema
-  .omit({ openingBalance: true })
-  .extend({ id: z.uuid() });
+  .omit({ openingBalance: true, isSavings: true })
+  .extend({ id: z.uuid(), note: noteSchema });
 
 export type UpdateWallet = z.infer<typeof updateWalletSchema>;
 
-const balanceOrBlankSchema = amountTextSchema.transform((value, ctx) => {
-  if (value === '') return '';
-  const parsed = moneyOrZeroSchema.safeParse(value);
-  if (parsed.success) return parsed.data;
-  ctx.addIssue({ code: 'custom', message: parsed.error.issues[0]?.message ?? 'Enter an amount' });
-  return z.NEVER;
-});
+export type WalletBalance = Wallet & { balance: string };
 
-export const editWalletSchema = updateWalletSchema.extend({ balance: balanceOrBlankSchema });
-
-export type EditWallet = z.infer<typeof editWalletSchema>;
+export type WalletHolding = WalletBalance & {
+  saved: string;
+  upcoming: { amount: string; receivedOn: string } | null;
+};

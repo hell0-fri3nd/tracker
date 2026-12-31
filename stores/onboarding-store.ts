@@ -21,6 +21,8 @@ export type SetupIncomeDraft = {
   deductions: { key: string; name: string; amount: string }[];
 };
 
+export type SetupSplitMode = 'percent' | 'manual';
+
 export type SetupBudgetDraft = {
   id: string;
   name: string;
@@ -33,6 +35,7 @@ type OnboardingDraft = {
   wallets: SetupWalletDraft[];
   incomes: { first: SetupIncomeDraft; second: SetupIncomeDraft };
   hasSecond: boolean;
+  splitMode: SetupSplitMode;
   budgets: SetupBudgetDraft[];
 };
 
@@ -57,7 +60,7 @@ const createIncome = (day: string): SetupIncomeDraft => ({
   day,
   amount: '',
   walletId: '',
-  deductions: ['SSS', 'PhilHealth', 'Pag-IBIG', 'Tax'].map((name) => ({
+  deductions: ['SSS', 'PhilHealth', 'Pag-IBIG', 'Withholding tax'].map((name) => ({
     key: name,
     name,
     amount: '',
@@ -72,6 +75,14 @@ const createBudget = (name: string, percent: string): SetupBudgetDraft => ({
   isTyped: false,
 });
 
+export const DEFAULT_SETUP_BUDGETS: SetupBudgetDraft[] = [
+  createBudget('Offering', '10'),
+  createBudget('Savings', '20'),
+  createBudget('Expenses', '50'),
+  createBudget('Wants', '20'),
+  createBudget('Debts', '0'),
+];
+
 const INITIAL_DRAFT: OnboardingDraft = {
   wallets: [
     createWallet('BPI', 'bpi'),
@@ -84,12 +95,8 @@ const INITIAL_DRAFT: OnboardingDraft = {
   ],
   incomes: { first: createIncome('15'), second: createIncome('30') },
   hasSecond: true,
-  budgets: [
-    createBudget('Offering', '10'),
-    createBudget('Savings', '20'),
-    createBudget('Expenses', '50'),
-    createBudget('Wants', '20'),
-  ],
+  splitMode: 'percent',
+  budgets: DEFAULT_SETUP_BUDGETS,
 };
 
 export const useOnboardingStore = create<OnboardingStore>()((set) => ({

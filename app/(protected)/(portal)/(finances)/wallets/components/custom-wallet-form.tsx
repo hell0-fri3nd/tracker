@@ -5,15 +5,17 @@ import { useId, useState } from 'react';
 import CustomChoiceChips from '@/components/custom/custom-choice-chips';
 import CustomIcon from '@/components/custom/custom-icon';
 import CustomMoneyField from '@/components/custom/custom-money-field';
+import CustomMoreDetails from '@/components/custom/custom-more-details';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import CustomTextField from '@/components/custom/custom-text-field';
 import { useDraftForm } from '@/lib/use-draft-form';
 
-import { createWallet, editWallet } from '../actions';
+import { createWallet, updateWallet } from '../accounts/actions';
 import { findLogo, getKindIcon } from '../lib/find-logo';
 import { getPlainIcon, type PlainWalletIcon } from '../lib/plain-icon';
-import { createWalletSchema, editWalletSchema, type WalletIcon } from '../schemas';
-import CustomIponSwitch from './custom-ipon-switch';
+import { OTHER_PICK, type QuickPick } from '../lib/quick-picks';
+import { addWalletSchema, updateWalletSchema, type WalletIcon } from '../schemas';
+import CustomQuickPicks from './custom-quick-picks';
 
 const KINDS = [
   { value: 'landmark', label: 'Bank' },
@@ -26,27 +28,32 @@ export type WalletDraft = {
   name: string;
   icon: WalletIcon;
   openingBalance: string;
-  balance: string;
-  isSavings: boolean;
+  note: string;
 };
 
 type CustomWalletFormProps = {
   initial: WalletDraft;
-  balanceHint?: string;
   onSaved: (draft: WalletDraft) => void;
 };
 
-const CustomWalletForm = ({ initial, balanceHint, onSaved }: CustomWalletFormProps) => {
+const CustomWalletForm = ({ initial, onSaved }: CustomWalletFormProps) => {
   const id = useId();
   const isNew = initial.id === '';
+  const [pickKey, setPickKey] = useState('');
   const [chosenKind, setChosenKind] = useState(getPlainIcon(initial.icon));
   const { draft, change, errors, isPending, handleSubmit } = useDraftForm({
     initial,
-    schema: isNew ? createWalletSchema : editWalletSchema,
-    action: isNew ? createWallet : editWallet,
+    schema: isNew ? addWalletSchema : updateWalletSchema,
+    action: isNew ? createWallet : updateWallet,
     onSaved,
   });
   const ownIcon = isNew ? findLogo(draft.name) : initial.icon;
+
+  const handlePick = (pick: QuickPick) => {
+    setPickKey(pick.key);
+    setChosenKind(getPlainIcon(pick.icon));
+    change({ name: pick.key === OTHER_PICK ? '' : pick.name, icon: pick.icon });
+  };
 
   const handleName = (name: string) => {
     const logo = findLogo(name);
@@ -61,6 +68,7 @@ const CustomWalletForm = ({ initial, balanceHint, onSaved }: CustomWalletFormPro
 
   return (
     <form noValidate className="flex flex-col gap-6" onSubmit={handleSubmit}>
+      {isNew ? <CustomQuickPicks id={`${id}-pick`} value={pickKey} onChange={handlePick} /> : null}
       <CustomTextField
         id={`${id}-name`}
         label="Name"
@@ -89,22 +97,19 @@ const CustomWalletForm = ({ initial, balanceHint, onSaved }: CustomWalletFormPro
           error={errors.openingBalance}
           onChange={(openingBalance) => change({ openingBalance })}
         />
-      ) : (
-        <CustomMoneyField
-          id={`${id}-balance`}
-          label="Current balance"
-          value={draft.balance}
-          error={errors.balance}
-          hint={balanceHint}
-          onChange={(balance) => change({ balance })}
+      ) : null}
+      <CustomMoreDetails label="Note" preview={draft.note} hasError={Boolean(errors.note)}>
+        <CustomTextField
+          id={`${id}-note`}
+          label="Note"
+          value={draft.note}
+          error={errors.note}
+          maxLength={200}
+          placeholder="Joint account, for bills"
+          onChange={(note) => change({ note })}
         />
-      )}
-      <CustomIponSwitch
-        id={`${id}-savings`}
-        value={draft.isSavings}
-        onChange={(isSavings) => change({ isSavings })}
-      />
-      <CustomSubmitButton label={isNew ? 'Add wallet' : 'Save changes'} isPending={isPending} />
+      </CustomMoreDetails>
+      <CustomSubmitButton label={isNew ? 'Add wallet' : 'Save wallet'} isPending={isPending} />
     </form>
   );
 };

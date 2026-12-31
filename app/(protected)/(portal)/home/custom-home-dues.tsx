@@ -1,25 +1,29 @@
 import { ChevronDown } from 'lucide-react';
 
-import type {
-  CutoffSummary,
-  WalletBalance,
-} from '@/app/(protected)/(portal)/(finances)/transactions/interface';
-import CustomPayButton from '@/app/(protected)/(portal)/(finances)/transactions/logs/components/custom-pay-button';
+import CustomPayButton from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-pay-button';
 import CustomFoldPanel from '@/components/custom/custom-fold-panel';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { formatPeso } from '@/lib/money';
+import { getToday } from '@/lib/today';
 
+import { getDuesText } from './dues-text';
+import { loadCutoff, loadLogs, loadWallets } from './home-data';
 import { SAMPLE_BUDGET_WALLETS } from './sample';
 
-type CustomHomeDuesProps = {
-  dues: CutoffSummary['dues'];
-  leftToPay: string;
-  wallets: WalletBalance[];
-  walletId: string;
-  today: string;
-};
+const CustomHomeDues = async () => {
+  const [{ budgets, dues, leftToPay }, logs, wallets] = await Promise.all([
+    loadCutoff(),
+    loadLogs(),
+    loadWallets(),
+  ]);
+  const hasBills = budgets.some(({ categories }) =>
+    categories.some(({ kind }) => kind === 'bill' || kind === 'debt'),
+  );
+  const walletId = logs.find(({ kind }) => kind === 'expense')?.walletId ?? wallets[0]?.id ?? '';
+  const today = getToday();
 
-const CustomHomeDues = ({ dues, leftToPay, wallets, walletId, today }: CustomHomeDuesProps) => {
+  if (!hasBills) return null;
+
   if (dues.length === 0) {
     return (
       <p className="flex min-h-14 items-center rounded-2xl bg-card px-4 text-base text-muted-foreground">
@@ -30,12 +34,13 @@ const CustomHomeDues = ({ dues, leftToPay, wallets, walletId, today }: CustomHom
 
   return (
     <Collapsible className="overflow-hidden rounded-2xl bg-card">
-      <CollapsibleTrigger className="group/row flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-base transition-colors hover:bg-muted/50 motion-reduce:transition-none">
-        <span className="min-w-0 flex-1 font-medium">{dues.length} left to pay</span>
-        <span className="shrink-0 tabular-nums">{formatPeso(leftToPay)}</span>
+      <CollapsibleTrigger className="group/row flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-base transition-colors hover:bg-muted/50 focus-visible:-outline-offset-2 motion-reduce:transition-none">
+        <span className="min-w-0 flex-1 font-medium tabular-nums">
+          {getDuesText(dues, leftToPay)}
+        </span>
         <ChevronDown
           aria-hidden="true"
-          className="ml-1 size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-data-panel-open/row:rotate-180 motion-reduce:transition-none"
+          className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-data-panel-open/row:rotate-180 motion-reduce:transition-none"
         />
       </CollapsibleTrigger>
       <CustomFoldPanel>

@@ -1,21 +1,18 @@
 import type { ComponentProps, ReactNode } from 'react';
 import Link from 'next/link';
 
+import type { NavCurrent, NavVariant } from '@/lib/page-trail';
 import { cn } from '@/lib/utils';
 
 import CustomNavPill from './custom-nav-pill';
+import { SIDE_STATE_CLASSES } from './nav-state-classes';
 import { SIDEBAR_LABEL_CLASSES } from './sidebar-label-classes';
 
 const LAYOUT_CLASSES = {
   sidebar: 'min-h-12 gap-3 overflow-hidden rounded-lg px-3 text-base',
   rail: 'min-h-16 flex-col justify-center gap-1 rounded-lg px-1 text-xs',
   bar: 'min-h-14 flex-col justify-center gap-1 rounded-lg text-xs',
-} as const;
-
-const SIDE_STATE_CLASSES = {
-  active: 'bg-surface-dark-raised font-medium text-surface-dark-foreground',
-  inactive: 'text-surface-dark-muted hover:bg-surface-dark-raised hover:text-surface-dark-foreground',
-} as const;
+} as const satisfies Record<NavVariant, string>;
 
 const STATE_CLASSES = {
   sidebar: SIDE_STATE_CLASSES,
@@ -24,14 +21,14 @@ const STATE_CLASSES = {
     active: 'font-semibold text-foreground',
     inactive: 'text-muted-foreground active:text-foreground',
   },
-} as const;
+} as const satisfies Record<NavVariant, { active: string; inactive: string }>;
 
 export type CustomNavLinkItemProps = Omit<ComponentProps<typeof Link>, 'href' | 'children'> & {
   href: string;
   label: string;
   icon: ReactNode;
-  variant: 'sidebar' | 'rail' | 'bar';
-  current?: 'page' | 'true';
+  variant: NavVariant;
+  current?: NavCurrent;
 };
 
 const CustomNavLinkItem = ({

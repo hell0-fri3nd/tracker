@@ -1,41 +1,7 @@
 import { z } from 'zod';
 
-import { monthSchema } from '@/lib/dates';
-
-const pickedIdSchema = z.string().max(60).optional().catch(undefined);
-
-export const insightFiltersSchema = z.object({
-  month: monthSchema.optional().catch(undefined),
-  by: z.enum(['category', 'budget']).catch('category'),
-  pick: pickedIdSchema,
-  against: pickedIdSchema,
+export const insightViewSchema = z.object({
+  view: z.enum(['spending', 'forecast']).catch('spending'),
 });
 
-export type InsightFilters = z.infer<typeof insightFiltersSchema>;
-
-export type PlotPoint = {
-  x: number;
-  label: string;
-  total: string | null;
-  compare: string | null;
-};
-
-export type SpendingRow = {
-  id: string;
-  name: string;
-  amount: string;
-  previous: string;
-  points: PlotPoint[];
-};
-
-export type Spending = {
-  month: string;
-  previousMonth: string;
-  to: string;
-  previousTo: string;
-  isWhole: boolean;
-  hasPrevious: boolean;
-  all: SpendingRow;
-  categories: SpendingRow[];
-  budgets: SpendingRow[];
-};
+export type InsightView = z.infer<typeof insightViewSchema>['view'];

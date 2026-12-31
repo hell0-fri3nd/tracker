@@ -9,7 +9,7 @@ type WalletsErrorProps = {
 const WalletsError = ({ retry }: WalletsErrorProps) => (
   <CustomErrorState
     title="Wallets did not load"
-    hint="Check your internet connection, then try again."
+    hint="Check your connection, then try again."
     onRetry={retry}
   />
 );

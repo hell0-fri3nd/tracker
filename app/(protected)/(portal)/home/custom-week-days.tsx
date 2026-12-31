@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-import type { LogEntry } from '@/app/(protected)/(portal)/(finances)/transactions/interface';
+import type { LogEntry } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import { formatDay, formatWeekday } from '@/lib/dates';
 import { formatPeso } from '@/lib/money';
 import { ROUTES } from '@/lib/routes';
@@ -51,11 +51,11 @@ const CustomWeekDays = ({ days, logs, today }: CustomWeekDaysProps) => {
               </ul>
             ) : (
               <p className="flex min-h-12 items-center text-base text-muted-foreground">
-                Nothing recorded
+                Not logged
               </p>
             )}
             <Link
-              href={ROUTES.transactions}
+              href={ROUTES.wallets}
               className="flex min-h-12 w-fit items-center rounded-lg text-base underline underline-offset-4"
             >
               See all transactions

@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +20,11 @@ type CustomConfirmDialogProps = {
   description: string;
   confirmLabel: string;
   onConfirm: () => void;
+  isPending?: boolean;
+  pendingLabel?: string;
 };
+
+const LABEL_CLASSES = 'col-start-1 row-start-1';
 
 const CustomConfirmDialog = ({
   open,
@@ -27,29 +33,52 @@ const CustomConfirmDialog = ({
   description,
   confirmLabel,
   onConfirm,
+  isPending,
+  pendingLabel = 'Deleting…',
 }: CustomConfirmDialogProps) => {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const isControlled = isPending !== undefined;
+  const isBusy = isPending === true;
+
   const handleConfirm = () => {
     onConfirm();
-    onOpenChange(false);
+    if (!isControlled) onOpenChange(false);
+  };
+
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isBusy) return;
+    onOpenChange(isOpen);
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={(isOpen) => onOpenChange(isOpen)}>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={handleOpenChange} disablePointerDismissal={isBusy}>
+      <AlertDialogContent initialFocus={cancelRef}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-lg font-semibold wrap-anywhere">{title}</AlertDialogTitle>
           <AlertDialogDescription className="text-base">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-12 border-input px-4 text-base">
+          <AlertDialogCancel
+            ref={cancelRef}
+            disabled={isBusy}
+            className="min-h-12 border-input px-4 text-base"
+          >
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
+            disabled={isBusy}
             className="min-h-12 px-4 text-base"
             onClick={handleConfirm}
           >
-            {confirmLabel}
+            <span className="grid">
+              <span aria-hidden={isBusy} className={isBusy ? `invisible ${LABEL_CLASSES}` : LABEL_CLASSES}>
+                {confirmLabel}
+              </span>
+              <span aria-hidden={!isBusy} className={isBusy ? LABEL_CLASSES : `invisible ${LABEL_CLASSES}`}>
+                {pendingLabel}
+              </span>
+            </span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

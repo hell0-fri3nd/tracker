@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
+
+import CustomDialog from '@/components/custom/custom-dialog';
+import { Button } from '@/components/ui/button';
 
 import CustomTransferForm, {
   type CustomTransferFormProps,
-} from '@/app/(protected)/(portal)/(finances)/transactions/logs/components/custom-transfer-form';
-import CustomDialog from '@/components/custom/custom-dialog';
-import { Button } from '@/components/ui/button';
+} from '../logs/components/custom-transfer-form';
 
 type CustomMoveMoneyProps = Pick<
   CustomTransferFormProps,
@@ -20,8 +21,8 @@ const CustomMoveMoney = (props: CustomMoveMoneyProps) => {
 
   return (
     <>
-      <Button type="button" className="min-h-12 px-3 text-base md:px-4" onClick={() => setIsOpen(true)}>
-        <ArrowRightLeft aria-hidden="true" className="size-5" />
+      <Button type="button" className="min-h-12 px-4 text-base" onClick={() => setIsOpen(true)}>
+        <ArrowLeftRight aria-hidden="true" className="size-5" />
         Transfer money
       </Button>
       <CustomDialog open={isOpen} onOpenChange={setIsOpen} title="Transfer money">

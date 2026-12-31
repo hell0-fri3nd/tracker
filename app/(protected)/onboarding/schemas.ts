@@ -4,15 +4,27 @@ import { z } from 'zod';
 
 import {
   createCategorySchema,
-  setupPlanSchema,
-} from '@/app/(protected)/(portal)/(finances)/budgets/interface';
-import { setupIncomesSchema } from '@/app/(protected)/(portal)/(finances)/transactions/interface';
+  setupIncomesSchema,
+} from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { setupWalletsSchema } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
+import { setupPlanSchema } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
+
+const SETUP_BUDGET_IDS = ['offering', 'savings', 'expenses', 'wants', 'debts'] as const;
+
+const fixedPlanSchema = setupPlanSchema.refine(
+  ({ budgets }) =>
+    budgets.length === SETUP_BUDGET_IDS.length &&
+    budgets.every(({ id }, position) => id === SETUP_BUDGET_IDS[position]),
+  {
+    path: ['budgets'],
+    message: 'Keep the five budgets: Offering, Savings, Expenses, Wants and Debts. Refresh the page',
+  },
+);
 
 export const setupSchema = z.object({
   wallets: setupWalletsSchema,
   incomes: setupIncomesSchema,
-  plan: setupPlanSchema,
+  plan: fixedPlanSchema,
   categories: z
     .array(createCategorySchema)
     .max(50, 'Use 50 categories or fewer')

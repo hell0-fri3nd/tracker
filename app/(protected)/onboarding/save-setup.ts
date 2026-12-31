@@ -1,20 +1,20 @@
 import 'server-only';
 
 import {
-  replaceBudgets,
-  replaceCategories,
-} from '@/app/(protected)/(portal)/(finances)/budgets/interface';
-import { resetPreference } from '@/app/(protected)/(portal)/(finances)/settings/interface';
-import {
   getCurrentCutoff,
   hasOwnIncomes,
+  replaceCategories,
   replaceIncomes,
-} from '@/app/(protected)/(portal)/(finances)/transactions/interface';
+} from '@/app/(protected)/(portal)/(finances)/income/interface';
 import {
   hasOwnWallets,
   openWalletsOn,
   replaceWallets,
 } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
+import {
+  replaceBudgets,
+  resetPreference,
+} from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import { AppError } from '@/lib/errors';
 import { compareMoney } from '@/lib/money';
 
@@ -23,7 +23,7 @@ import type { Setup } from './schemas';
 export const saveSetup = async (setup: Setup): Promise<void> => {
   const [hasWallets, hasIncomes] = await Promise.all([hasOwnWallets(), hasOwnIncomes()]);
   if (hasWallets || hasIncomes) {
-    throw new AppError('Your setup is already saved. Change it in Settings.');
+    throw new AppError('Your setup is already saved. Change it in Payday or Preferences.');
   }
   const walletKeys = new Set(setup.wallets.map(({ key }) => key));
   const budgetKeys = new Set(setup.plan.budgets.map(({ id }) => id));

@@ -1,7 +1,5 @@
-import type {
-  LogEntry,
-  Payday,
-} from '@/app/(protected)/(portal)/(finances)/transactions/interface';
+import type { Payday } from '@/app/(protected)/(portal)/(finances)/income/interface';
+import type { LogEntry } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import { listDates } from '@/lib/dates';
 import { addMoney, subtractMoney } from '@/lib/money';
 

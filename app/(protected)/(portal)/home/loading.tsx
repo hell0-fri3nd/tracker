@@ -4,92 +4,59 @@ const createKeys = (name: string, count: number): string[] =>
   Array.from({ length: count }, (_, position) => `${name}-${position}`);
 
 const DETAIL_KEYS = createKeys('detail', 4);
-const BUDGET_KEYS = createKeys('budget', 4);
+const BUDGET_KEYS = createKeys('budget', 6);
 const DAY_KEYS = createKeys('day', 7);
 
 const HomeLoading = () => (
-  <div
-    role="status"
-    className="@container motion-reduce:[&_[data-slot=skeleton]]:animate-none"
-  >
+  <div role="status" className="@container motion-reduce:[&_[data-slot=skeleton]]:animate-none">
     <span className="sr-only">Loading</span>
-    <div className="flex flex-col gap-5 @4xl:gap-6">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="grid grid-cols-1 items-end gap-x-6 gap-y-3 @4xl:grid-cols-2 @4xl:gap-y-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-end gap-x-3">
-              <Skeleton className="h-14 w-56" />
-              <div className="flex h-7 items-center">
-                <Skeleton className="h-5 w-44" />
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <div className="flex h-6 items-center">
-                <Skeleton className="h-4 w-60 max-w-full" />
-              </div>
-              <div className="flex h-6 items-center">
-                <Skeleton className="h-4 w-64 max-w-full" />
-              </div>
-            </div>
+    <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @4xl:items-start @4xl:gap-x-8">
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="relative h-44 rounded-2xl md:h-48 max-md:bg-surface-dark max-md:p-4">
+            <Skeleton className="h-10 w-44 md:h-14 md:w-56" />
+            <Skeleton className="mt-2 h-4 w-40" />
+            <Skeleton className="absolute inset-x-0 bottom-6 h-16 rounded-sm max-md:inset-x-4 max-md:bottom-10" />
           </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <Skeleton className="h-12 rounded-sm @4xl:h-20" />
-            <div className="flex h-4 items-center justify-between">
-              <Skeleton className="h-3 w-10" />
-              <Skeleton className="h-3 w-10" />
-            </div>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-60 max-w-full" />
+            <Skeleton className="h-4 w-72 max-w-full" />
           </div>
         </div>
-        <div className="grid grid-cols-1 @4xl:min-h-12 @4xl:grid-cols-[auto_minmax(0,1fr)] @4xl:items-center @4xl:gap-x-10">
-          <div className="flex min-h-12 items-center">
-            <Skeleton className="h-5 w-32" />
-          </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 max-md:hidden @xl:grid-cols-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-32" />
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2 @xl:grid-cols-4">
             {DETAIL_KEYS.map((key) => (
-              <div key={key} className="flex flex-col">
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-16" />
-                </div>
-                <div className="flex h-6 items-center">
-                  <Skeleton className="h-4 w-20" />
-                </div>
+              <div key={key} className="flex flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-24" />
+          <div className="grid h-40 grid-cols-7 items-end rounded-2xl bg-card p-2">
+            {DAY_KEYS.map((key) => (
+              <div key={key} className="flex h-10 items-center justify-center">
+                <Skeleton className="h-4 w-8" />
               </div>
             ))}
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-2 @4xl:gap-6">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex h-6 items-center">
-            <Skeleton className="h-4 w-16" />
-          </div>
-          <ul className="overflow-hidden rounded-2xl bg-card">
-            {BUDGET_KEYS.map((key) => (
-              <li key={key} className="border-b last:border-b-0">
-                <div className="grid min-h-14 grid-cols-[1.5rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-3 gap-y-1 px-4 py-2 @xl:min-h-16 @xl:grid-cols-[1.5rem_minmax(0,8rem)_minmax(0,1fr)_8.5rem_1.5rem] @xl:gap-y-1.5 @xl:py-3">
-                  <Skeleton className="size-5" />
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="col-span-2 col-start-2 row-start-2 h-2.5 rounded-full @xl:col-span-1 @xl:col-start-3 @xl:row-start-1" />
-                  <Skeleton className="h-4 w-20 justify-self-end" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex h-6 items-center">
-            <Skeleton className="h-4 w-28" />
-          </div>
-          <div className="flex h-42 flex-col justify-end rounded-2xl bg-card p-2 @4xl:h-66">
-            <div className="grid grid-cols-7">
-              {DAY_KEYS.map((key) => (
-                <div key={key} className="flex h-10 items-center justify-center">
-                  <Skeleton className="h-4 w-8" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Skeleton className="h-4 w-16" />
+        <ul className="overflow-hidden rounded-2xl bg-card">
+          {BUDGET_KEYS.map((key) => (
+            <li key={key} className="flex min-h-14 items-center gap-3 border-b px-4 last:border-b-0">
+              <Skeleton className="size-5" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="ml-auto h-4 w-20" />
+            </li>
+          ))}
+        </ul>
+        <Skeleton className="h-14 rounded-2xl" />
       </div>
     </div>
   </div>

@@ -1,82 +1,101 @@
+import { type ReactNode, Suspense } from 'react';
 import type { Metadata } from 'next';
 
 import { CalendarDays } from 'lucide-react';
 
-import {
-  getCurrentCutoff,
-  getDailyPlan,
-  listLogs,
-  listPaydays,
-  listWalletBalances,
-} from '@/app/(protected)/(portal)/(finances)/transactions/interface';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
 import CustomLinkButton from '@/components/custom/custom-link-button';
-import { compareMoney } from '@/lib/money';
+import CustomPartBoundary from '@/components/custom/custom-part-boundary';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/lib/routes';
 import { getToday } from '@/lib/today';
+import { cn } from '@/lib/utils';
 
-import { toBudgetRow } from './budget-rows';
 import CustomHomeBudgets from './custom-home-budgets';
+import CustomHomeCarryOver from './custom-home-carry-over';
+import CustomHomeDetails from './custom-home-details';
 import CustomHomeDues from './custom-home-dues';
-import CustomHomeSahod from './custom-home-sahod';
+import CustomHomeLead from './custom-home-lead';
 import CustomHomeWeek from './custom-home-week';
+import { loadCutoff, loadHomeLayout, loadPaydays } from './home-data';
+import { type HomePart, type HomePartSection, isDailyShown, listHomeParts } from './home-parts';
+import { listPeriodPaydays } from './period-paydays';
 
 export const metadata: Metadata = { title: 'Home' };
 
+const PART_TITLES = {
+  budgets: 'Budgets did not load',
+  to_pay: 'Left to pay did not load',
+  latest: 'Last 7 days did not load',
+} as const satisfies Record<HomePartSection, string>;
+
+const PART_SKELETONS = {
+  budgets: 'h-96',
+  to_pay: 'h-14',
+  latest: 'h-48',
+} as const satisfies Record<HomePartSection, string>;
+
 const HomePage = async () => {
-  const [{ cutoff, budgets, dues, leftToPay }, paydays, logs, wallets, plan] = await Promise.all([
-    getCurrentCutoff(),
-    listPaydays(),
-    listLogs(),
-    listWalletBalances(),
-    getDailyPlan(),
+  const [summary, paydays, homeLayout] = await Promise.all([
+    loadCutoff(),
+    loadPaydays(),
+    loadHomeLayout(),
   ]);
-  const today = getToday();
-  const received = paydays.filter(
-    ({ receivedOn }) => receivedOn >= cutoff.start && receivedOn <= today,
-  );
-  const shownBudgets = budgets.filter(
-    ({ allocated, used }) => compareMoney(allocated, '0') > 0 || compareMoney(used, '0') > 0,
-  );
-  const walletId = logs.find(({ kind }) => kind === 'expense')?.walletId ?? wallets[0]?.id ?? '';
-  const hasBills = budgets.some(({ categories }) =>
-    categories.some(({ kind }) => kind === 'bill' || kind === 'debt'),
+  const periodPaydays = listPeriodPaydays(paydays, summary.cutoff, getToday());
+  const hasSalary = periodPaydays.length > 0;
+
+  const partContent = {
+    budgets: <CustomHomeBudgets />,
+    to_pay: <CustomHomeDues />,
+    latest: <CustomHomeWeek />,
+  } as const satisfies Record<HomePartSection, ReactNode>;
+
+  const renderPart = ({ section, order }: HomePart) => (
+    <div key={section} style={{ order }} className="min-w-0">
+      <CustomPartBoundary title={PART_TITLES[section]}>
+        <Suspense fallback={<Skeleton className={cn('rounded-2xl', PART_SKELETONS[section])} />}>
+          {partContent[section]}
+        </Suspense>
+      </CustomPartBoundary>
+    </div>
   );
 
   return (
     <div className="@container">
-      <div className="flex flex-col gap-4 @4xl:gap-6">
-        {received.length > 0 ? (
-          <CustomHomeSahod
-            cutoff={cutoff}
-            today={today}
-            paydays={received}
-            budgets={shownBudgets}
-            plan={plan}
-            logs={logs}
-          />
-        ) : (
-          <CustomEmptyState
-            icon={<CalendarDays />}
-            title="No salary yet"
-            hint="Set up your salary once, and Tracker adds every payday for you."
-            action={<CustomLinkButton href={ROUTES.onboarding}>Set up salary</CustomLinkButton>}
-          />
-        )}
-        <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-2 @4xl:gap-6">
-          <div className="flex min-w-0 flex-col gap-3">
-            <CustomHomeBudgets rows={shownBudgets.map(toBudgetRow)} />
-            {hasBills ? (
-              <CustomHomeDues
-                dues={dues}
-                leftToPay={leftToPay}
-                wallets={wallets}
-                walletId={walletId}
-                today={today}
+      <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @4xl:items-start @4xl:gap-x-8">
+        <div className="contents @4xl:flex @4xl:flex-col @4xl:gap-6">
+          <div className="-order-1 flex min-w-0 flex-col gap-4">
+            {hasSalary ? (
+              <CustomPartBoundary title="Salary left did not load">
+                <Suspense fallback={<Skeleton className="h-60 rounded-2xl" />}>
+                  <CustomHomeLead
+                    paydays={periodPaydays}
+                    budgets={summary.budgets}
+                    isDailyShown={isDailyShown(homeLayout)}
+                  />
+                </Suspense>
+                <CustomHomeDetails paydays={periodPaydays} budgets={summary.budgets} />
+              </CustomPartBoundary>
+            ) : (
+              <CustomEmptyState
+                icon={<CalendarDays />}
+                title="No salary this pay period"
+                hint="Add an income to fill your budgets."
+                action={<CustomLinkButton href={ROUTES.income}>Add income</CustomLinkButton>}
               />
-            ) : null}
+            )}
           </div>
-          <CustomHomeWeek logs={logs} today={today} />
+          {listHomeParts(homeLayout, 'main').map(renderPart)}
+          <div className="order-last min-w-0">
+            <CustomPartBoundary title="Last pay period did not load">
+              <Suspense>
+                <CustomHomeCarryOver />
+              </Suspense>
+            </CustomPartBoundary>
+          </div>
+        </div>
+        <div className="contents @4xl:flex @4xl:flex-col @4xl:gap-3">
+          {listHomeParts(homeLayout, 'side').map(renderPart)}
         </div>
       </div>
     </div>

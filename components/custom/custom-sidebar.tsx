@@ -16,9 +16,13 @@ import { SIDEBAR_LABEL_CLASSES } from './sidebar-label-classes';
 
 type CustomSidebarProps = {
   isInitiallyCollapsed?: boolean;
+  isBudgetsInitiallyOpen?: boolean;
 };
 
-const CustomSidebar = ({ isInitiallyCollapsed = false }: CustomSidebarProps) => {
+const CustomSidebar = ({
+  isInitiallyCollapsed = false,
+  isBudgetsInitiallyOpen = false,
+}: CustomSidebarProps) => {
   const isCollapsed = useSidebarStore((state) => state.isCollapsed) ?? isInitiallyCollapsed;
 
   return (
@@ -55,7 +59,11 @@ const CustomSidebar = ({ isInitiallyCollapsed = false }: CustomSidebarProps) => 
             </TooltipTrigger>
             <TooltipContent side="right">Add expense</TooltipContent>
           </Tooltip>
-          <CustomNavList variant="sidebar" isCollapsed={isCollapsed} />
+          <CustomNavList
+            variant="sidebar"
+            isCollapsed={isCollapsed}
+            isBudgetsInitiallyOpen={isBudgetsInitiallyOpen}
+          />
         </div>
       </nav>
     </div>

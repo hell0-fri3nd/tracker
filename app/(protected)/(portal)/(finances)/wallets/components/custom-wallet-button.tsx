@@ -4,36 +4,34 @@ import { useState } from 'react';
 
 import { Pencil, Plus } from 'lucide-react';
 
-import CustomTextButton from '@/components/custom/custom-text-button';
+import { ICON_BUTTON_CLASSES } from '@/components/custom/icon-button-classes';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
-import type { Wallet } from '../schemas';
+import type { WalletHolding } from '../schemas';
 import CustomWalletDialog from './custom-wallet-dialog';
 
 type CustomWalletButtonProps = {
-  wallet?: Pick<Wallet, 'id' | 'name' | 'icon' | 'isSavings'> & { balance: string };
-  isText?: boolean;
+  wallet?: WalletHolding;
+  isPrimary?: boolean;
 };
 
-const CustomWalletButton = ({ wallet, isText = false }: CustomWalletButtonProps) => {
+const CustomWalletButton = ({ wallet, isPrimary = false }: CustomWalletButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const title = wallet ? `Edit ${wallet.name}` : 'New wallet';
+  const title = wallet ? `Edit ${wallet.name}` : 'Add wallet';
 
   return (
     <>
-      {wallet && isText ? (
-        <CustomTextButton className="min-h-12" onClick={() => setIsOpen(true)}>{title}</CustomTextButton>
-      ) : null}
-      {wallet && !isText ? (
+      {wallet ? (
         <Tooltip>
           <TooltipTrigger
             render={
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 aria-label={title}
-                className="-mr-1 size-12 border-input md:-mr-2"
+                className={ICON_BUTTON_CLASSES}
                 onClick={() => setIsOpen(true)}
               />
             }
@@ -42,12 +40,11 @@ const CustomWalletButton = ({ wallet, isText = false }: CustomWalletButtonProps)
           </TooltipTrigger>
           <TooltipContent>{title}</TooltipContent>
         </Tooltip>
-      ) : null}
-      {wallet ? null : (
+      ) : (
         <Button
           type="button"
-          variant="outline"
-          className="min-h-12 border-input px-3 text-base md:px-4"
+          variant={isPrimary ? 'default' : 'outline'}
+          className={cn('min-h-12 px-4 text-base', !isPrimary && 'border-input')}
           onClick={() => setIsOpen(true)}
         >
           <Plus aria-hidden="true" className="size-5" />

@@ -1,8 +1,8 @@
 import CustomNavLink from './custom-nav-link';
-import type { BAR_START_ITEMS } from './nav-items';
+import type { NavItem } from './nav-items';
 
 type CustomBarItemsProps = {
-  items: typeof BAR_START_ITEMS;
+  items: NavItem[];
 };
 
 const CustomBarItems = ({ items }: CustomBarItemsProps) =>

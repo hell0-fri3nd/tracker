@@ -1,28 +1,32 @@
-import { toSlug } from './slug';
-
 export const ROUTES = {
   signIn: '/sign-in',
   terms: '/terms',
   privacy: '/privacy',
   onboarding: '/onboarding',
   home: '/home',
-  transactions: '/transactions',
-  newExpense: '/transactions/new',
   wallets: '/wallets',
+  income: '/income',
+  offering: '/offering',
+  savings: '/savings',
+  expenses: '/expenses',
+  wants: '/wants',
+  debts: '/debts',
   insights: '/insights',
-  settings: '/settings',
+  payday: '/payday',
+  preferences: '/preferences',
+  account: '/account',
+  chat: '/chat',
 } as const;
 
-export const TRANSACTION_VIEWS = {
-  logs: ROUTES.transactions,
-  paydays: `${ROUTES.transactions}?view=paydays`,
-  budgets: `${ROUTES.transactions}?view=budgets`,
+export const BUDGET_ROUTES = {
+  offering: ROUTES.offering,
+  savings: ROUTES.savings,
+  expenses: ROUTES.expenses,
+  wants: ROUTES.wants,
+  debts: ROUTES.debts,
 } as const;
 
 export const SETTINGS_EDITS = {
-  salary: `${ROUTES.settings}?edit=salary`,
-  budgets: `${ROUTES.settings}?edit=budgets`,
+  salary: `${ROUTES.payday}?edit=salary`,
+  budgets: `${ROUTES.preferences}?edit=budgets`,
 } as const;
-
-export const getBudgetRoute = (name: string): string =>
-  `${ROUTES.transactions}/${encodeURIComponent(toSlug(name))}`;

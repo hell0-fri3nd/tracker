@@ -2,8 +2,8 @@
 
 import type { ComponentProps } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
-import { ROUTES } from '@/lib/routes';
 import { type ExpenseTarget, useAddExpenseStore } from '@/stores/add-expense-store';
 
 type CustomExpenseLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'onNavigate'> & {
@@ -11,16 +11,16 @@ type CustomExpenseLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'onNavi
 };
 
 const CustomExpenseLink = ({ target, ...props }: CustomExpenseLinkProps) => {
+  const pathname = usePathname();
   const openAddExpense = useAddExpenseStore((state) => state.open);
 
   const handleNavigate = (event: { preventDefault: () => void }) => {
-    if (window.location.pathname === ROUTES.newExpense) return;
     event.preventDefault();
     window.history.pushState(null, '');
     openAddExpense(target ?? null);
   };
 
-  return <Link {...props} href={ROUTES.newExpense} onNavigate={handleNavigate} />;
+  return <Link {...props} href={pathname} onNavigate={handleNavigate} />;
 };
 
 export default CustomExpenseLink;
