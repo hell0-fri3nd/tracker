@@ -3,6 +3,7 @@ import { Geist } from 'next/font/google';
 
 import { ThemeProvider } from 'next-themes';
 
+import CustomSiteFooter from '@/components/custom/custom-site-footer';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { THEME_SCRIPT } from '@/lib/theme-script';
@@ -28,9 +29,10 @@ const RootLayout = ({ children }: LayoutProps<'/'>) => (
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
     </head>
-    <body className="flex min-h-full flex-col">
+    <body className="flex min-h-full flex-col max-md:has-[[data-bottom-nav]]:pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
         <TooltipProvider>{children}</TooltipProvider>
+        <CustomSiteFooter />
         <Toaster
           position="bottom-right"
           mobileOffset={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
