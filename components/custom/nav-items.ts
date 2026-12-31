@@ -39,4 +39,4 @@ export const SIDE_END_ITEMS: NavItem[] = [INCOME, WALLETS, INSIGHTS, CHAT];
 
 export const BAR_START_ITEMS: NavItem[] = [HOME, INSIGHTS];
 
-export const BAR_END_ITEMS: NavItem[] = [WALLETS, CHAT];
+export const BAR_END_ITEMS: NavItem[] = [INCOME, CHAT];
