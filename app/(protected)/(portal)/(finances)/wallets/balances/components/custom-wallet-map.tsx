@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { addMoney, compareMoney, percentOf } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 import type { WalletHolding } from '../../schemas';
 import CustomWalletTile from './custom-wallet-tile';
@@ -37,11 +38,16 @@ const CustomWalletMap = ({ wallets, pickedId }: CustomWalletMapProps) => {
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 @4xl/page:flex-1">
+    <div className={cn('flex min-h-0 flex-col gap-3', others.length > 0 && '@4xl/page:flex-1')}>
       {lead ? (
         <ul
           aria-label="Wallets, most money first"
-          className="flex h-56 min-h-0 gap-1 @4xl/page:h-auto @4xl/page:min-h-40 @4xl/page:flex-1"
+          className={cn(
+            'flex min-h-0 gap-1',
+            others.length > 0
+              ? 'h-56 @4xl/page:h-auto @4xl/page:min-h-40 @4xl/page:flex-1'
+              : 'h-40',
+          )}
         >
           <CustomWalletTile
             wallet={lead}

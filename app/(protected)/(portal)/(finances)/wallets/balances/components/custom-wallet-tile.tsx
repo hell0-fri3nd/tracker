@@ -36,6 +36,7 @@ const getLabel = (wallet: WalletHolding, isPicked: boolean): string => {
 
 const CustomWalletTile = ({ wallet, size, isPicked, style, onToggle }: CustomWalletTileProps) => {
   const isStacked = size === 'lead' || size === 'roomy';
+  const isSmall = size === 'small';
   const isBelowZero = compareMoney(wallet.balance, '0') < 0;
   const hasSaved = compareMoney(wallet.saved, '0') > 0;
 
@@ -51,7 +52,7 @@ const CustomWalletTile = ({ wallet, size, isPicked, style, onToggle }: CustomWal
           isPicked && 'ring-2 ring-foreground ring-inset',
           isStacked
             ? 'flex-col items-start justify-between gap-1 py-3 pr-14 pl-4'
-            : 'items-center gap-3 py-2 pr-14 pl-4',
+            : cn('items-center gap-3 pr-14 pl-4', isSmall ? 'py-3' : 'py-2'),
         )}
         onClick={() => onToggle(wallet.id)}
       >
@@ -59,20 +60,39 @@ const CustomWalletTile = ({ wallet, size, isPicked, style, onToggle }: CustomWal
           className={cn(
             'flex min-w-0 items-center gap-3',
             size === 'lead' && 'flex-col items-start gap-2',
+            isSmall && 'flex-1',
           )}
         >
           <CustomIcon name={wallet.icon} size={size === 'lead' ? 32 : 24} />
-          <span
-            title={isStacked ? undefined : wallet.name}
-            className={cn(
-              'min-w-0 text-base font-medium',
-              isStacked ? 'line-clamp-2 wrap-anywhere' : 'truncate',
-            )}
-          >
-            {wallet.name}
+          <span className="flex min-w-0 flex-col">
+            <span
+              title={isStacked ? undefined : wallet.name}
+              className={cn(
+                'min-w-0 text-base font-medium',
+                isStacked ? 'line-clamp-2 wrap-anywhere' : 'truncate',
+              )}
+            >
+              {wallet.name}
+            </span>
+            {isSmall ? (
+              <span
+                className={cn(
+                  'text-sm text-muted-foreground tabular-nums',
+                  isBelowZero && 'text-warning',
+                )}
+              >
+                {formatPeso(wallet.balance)}
+              </span>
+            ) : null}
           </span>
         </span>
-        <span className={cn('flex min-w-0 flex-col', !isStacked && 'ml-auto items-end')}>
+        <span
+          className={cn(
+            'flex min-w-0 flex-col',
+            !isStacked && 'ml-auto items-end',
+            isSmall && 'hidden',
+          )}
+        >
           <span className={cn('tabular-nums', BALANCE_CLASSES[size], isBelowZero && 'text-warning')}>
             {formatPeso(wallet.balance)}
           </span>
