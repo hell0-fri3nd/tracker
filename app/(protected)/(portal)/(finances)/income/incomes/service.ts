@@ -14,6 +14,7 @@ import {
   type BudgetKey,
   listBudgets,
 } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
+import { dayOfMonthOf } from '@/lib/dates';
 import { divideTakeHome } from '@/lib/divide-take-home';
 import { AppError } from '@/lib/errors';
 import { createId } from '@/lib/id';
@@ -442,14 +443,14 @@ export const incomeService = {
       });
 
     const incomes = rows.incomes.map(
-      ({ id, walletId, name, amount, receivedOn, schedule, dayOfMonth }): IncomeRow => ({
+      ({ id, walletId, kind, name, amount, receivedOn, schedule, dayOfMonth }): IncomeRow => ({
         id,
         walletId,
         name,
         amount,
         receivedOn,
         schedule,
-        dayOfMonth,
+        dayOfMonth: kind === 'sahod' ? dayOfMonth : null,
       }),
     );
 
@@ -558,23 +559,24 @@ export const incomeService = {
     }
   },
 
-  create: async ({ deductions, ...input }: CreateIncome): Promise<void> => {
+  create: async ({ deductions, isMonthly, ...input }: CreateIncome): Promise<void> => {
     const userId = await requireUser();
     await assertWallet(input.walletId);
     const budgets = await listBudgets();
     const audit = await openAudit();
     const income = {
       walletId: input.walletId,
-      kind: 'one_time' as const,
+      kind: isMonthly ? ('recurring' as const) : ('one_time' as const),
       name: input.name,
       amount: input.amount,
       receivedOn: input.receivedOn,
-      dayOfMonth: null,
+      dayOfMonth: isMonthly ? dayOfMonthOf(input.receivedOn) : null,
     };
+    const description = isMonthly ? 'Added a monthly income' : 'Added an income';
     try {
       await db.transaction(async (tx) => {
         const id = await insertPayday(tx, userId, income, deductions, budgets);
-        await recordPayday(audit, tx, id, income, deductions, 'Added an income');
+        await recordPayday(audit, tx, id, income, deductions, description);
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;

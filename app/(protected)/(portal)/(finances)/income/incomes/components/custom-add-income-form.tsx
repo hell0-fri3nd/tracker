@@ -15,13 +15,27 @@ import CustomTextField from '@/components/custom/custom-text-field';
 import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import CustomWalletTiles from '@/components/custom/custom-wallet-tiles';
 import { type DeductionDraft, sumDeductions } from '@/components/custom/deduction-drafts';
+import { dayOfMonthOf } from '@/lib/dates';
 import { compareMoney, formatPeso } from '@/lib/money';
+import { formatOrdinal } from '@/lib/paydays';
 import { useDraftForm } from '@/lib/use-draft-form';
 
 import { createIncome } from '../actions';
 import { createIncomeSchema } from '../schemas';
+import CustomIncomeRepeat from './custom-income-repeat';
 
 const NO_DEDUCTIONS: DeductionDraft[] = [];
+
+const toMonthlyWords = (date: string): string =>
+  `Every month on the ${formatOrdinal(dayOfMonthOf(date))}`;
+
+const getDateHint = (receivedOn: string, today: string, isMonthly: boolean): string | undefined => {
+  if (isMonthly && /^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) {
+    return `${toMonthlyWords(receivedOn)}. Split into your budgets each time.`;
+  }
+  if (isMonthly) return undefined;
+  return receivedOn > today ? 'A later date shows as Upcoming.' : undefined;
+};
 
 const KINDS = ['Bonus', '13th month', '14th month', 'Side job', 'Other'] as const;
 
@@ -46,13 +60,16 @@ const CustomAddIncomeForm = ({
       amount: '',
       walletId,
       receivedOn: today,
+      isMonthly: false,
       deductions: NO_DEDUCTIONS,
     },
     schema: createIncomeSchema,
     action: createIncome,
-    onSaved: ({ name, amount }) => {
+    onSaved: ({ name, amount, receivedOn, isMonthly }) => {
       toast.success(`${name}, ${formatPeso(amount)} added`, {
-        description: 'Next, assign this money to your budgets.',
+        description: isMonthly
+          ? `${toMonthlyWords(receivedOn)}, split into your budgets.`
+          : 'Split into your budgets.',
       });
       onDone();
     },
@@ -91,6 +108,11 @@ const CustomAddIncomeForm = ({
           onChange={(name) => change({ name })}
         />
       ) : null}
+      <CustomIncomeRepeat
+        id={`${id}-repeat`}
+        isMonthly={draft.isMonthly}
+        onChange={(isMonthly) => change({ isMonthly })}
+      />
       <CustomWalletTiles
         id={`${id}-wallet`}
         legend="Which wallet gets this money?"
@@ -101,8 +123,8 @@ const CustomAddIncomeForm = ({
       />
       <CustomDateField
         id={`${id}-date`}
-        label="Date received"
-        hint={draft.receivedOn > today ? 'A later date shows as Upcoming.' : undefined}
+        label={draft.isMonthly ? 'First date received' : 'Date received'}
+        hint={getDateHint(draft.receivedOn, today, draft.isMonthly)}
         value={draft.receivedOn}
         error={errors.receivedOn}
         onChange={(receivedOn) => change({ receivedOn })}

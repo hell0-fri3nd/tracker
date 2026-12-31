@@ -69,6 +69,7 @@ export const createIncomeSchema = z.object({
   amount: moneySchema,
   walletId: z.uuid('Choose a wallet'),
   receivedOn: dateSchema,
+  isMonthly: z.boolean().default(false),
   deductions: deductionListSchema.default([]),
 });
 
