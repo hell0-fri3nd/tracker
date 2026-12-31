@@ -7,3 +7,10 @@ export class AppError extends Error {
     this.fieldErrors = fieldErrors;
   }
 }
+
+export class SignedOutError extends AppError {
+  constructor() {
+    super('You are signed out. Sign in again to continue.');
+    this.name = 'SignedOutError';
+  }
+}
