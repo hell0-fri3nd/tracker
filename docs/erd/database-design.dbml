@@ -79,6 +79,24 @@ Table finances.taxes [headercolor: #A07C18] {
   Note: 'What is taken from a payday before it comes in, one row each. Copied with the income. Take-home = income − its taxes. FR-4, FR-6.'
 }
 
+Table finances.allocations [headercolor: #A07C18] {
+  ~base_columns
+  user_id uuid [not null, note: 'The owner. fk_allocations_neon_auth_user to neon_auth.user.id, on delete restrict']
+  income_id uuid [not null, note: 'The payday it splits']
+  budget finances.budget [not null, note: 'One of the five budgets']
+  amount numeric(12,2) [not null, note: 'Pesos of this payday given to the budget. Made from the preferences when the payday is made, or typed on Allocate']
+
+  checks {
+    `amount >= 0` [name: 'ck_allocations_amount']
+  }
+
+  indexes {
+    (income_id, budget) [unique, name: 'uq_allocations_income_id_budget']
+    user_id [name: 'ix_allocations_user_id']
+  }
+  Note: 'How one payday is split into the five budgets, one row each. Saved when the payday is made, so a change in the preferences never changes a past payday. FR-3, FR-4.'
+}
+
 Table finances.preferences [headercolor: #A07C18] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_preferences_neon_auth_user to neon_auth.user.id, on delete restrict']
@@ -99,7 +117,7 @@ Table finances.preferences [headercolor: #A07C18] {
     `least(offering_split, savings_split, expenses_split, wants_split, debts_split) >= 0` [name: 'ck_preferences_split']
     `split_mode <> 'percent' or greatest(offering_split, savings_split, expenses_split, wants_split, debts_split) <= 100` [name: 'ck_preferences_split_percent']
   }
-  Note: 'One row per user, changed on the settings screens: how paydays are split and the share of each of the five budgets, Home layout, scolding. What a budget has = take-home × its percent, or its pesos. The total is not forced to 100: the screen shows what is left to assign or over, with a warning until fixed. FR-3, FR-17, FR-24.'
+  Note: 'One row per user, changed on the settings screens: how paydays are split and the share of each of the five budgets, Home layout, scolding. What a budget has = take-home × its percent, or its pesos, saved in allocations when a payday is made. The total is not forced to 100: the screen shows what is left to assign or over, with a warning until fixed. FR-3, FR-17, FR-24.'
 }
 
 Table finances.offering [headercolor: #3B5B92] {
@@ -109,6 +127,7 @@ Table finances.offering [headercolor: #3B5B92] {
   name varchar(60) [not null, note: 'Such as Tithes or Offering']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
+  is_every_payday boolean [not null, default: true, note: 'True when it is copied, with its set amount, to the next payday. False when it is only for this payday. FR-12']
 
   checks {
     `amount > 0` [name: 'ck_offering_amount']
@@ -129,6 +148,7 @@ Table finances.savings [headercolor: #3B5B92] {
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
   total_amount numeric(12,2) [note: 'Optional. The target, when it is a goal. Saved = its saving transactions']
+  is_every_payday boolean [not null, default: true, note: 'True when it is copied, with its set amount, to the next payday. False when it is only for this payday. A goal is always true: it carries over until reached. FR-12, FR-15']
 
   checks {
     `amount > 0` [name: 'ck_savings_amount']
@@ -150,6 +170,7 @@ Table finances.expenses [headercolor: #3B5B92] {
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
   is_bill boolean [not null, default: false, note: 'True for a bill such as Rent, counted in what is left to pay']
+  is_every_payday boolean [not null, default: true, note: 'True when it is copied, with its set amount, to the next payday. False when it is only for this payday. FR-12']
 
   checks {
     `amount > 0` [name: 'ck_expenses_amount']
@@ -170,6 +191,7 @@ Table finances.wants [headercolor: #3B5B92] {
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
   total_amount numeric(12,2) [note: 'Optional. The target, when it is a goal such as a new phone']
+  is_every_payday boolean [not null, default: true, note: 'True when it is copied, with its set amount, to the next payday. False when it is only for this payday. A goal is always true: it carries over until reached. FR-12, FR-15']
 
   checks {
     `amount > 0` [name: 'ck_wants_amount']
@@ -349,6 +371,7 @@ Table ai_assistant.audit_events [headercolor: #1D1D1F] {
 
 Ref fk_incomes_wallets: finances.incomes.wallet_id > finances.wallets.id [delete: restrict]
 Ref fk_taxes_incomes: finances.taxes.income_id > finances.incomes.id [delete: cascade]
+Ref fk_allocations_incomes: finances.allocations.income_id > finances.incomes.id [delete: cascade]
 Ref fk_offering_incomes: finances.offering.income_id > finances.incomes.id [delete: restrict]
 Ref fk_savings_incomes: finances.savings.income_id > finances.incomes.id [delete: restrict]
 Ref fk_expenses_incomes: finances.expenses.income_id > finances.incomes.id [delete: restrict]
@@ -359,6 +382,7 @@ Ref fk_transactions_wallets: finances.transactions.wallet_id > finances.wallets.
 TableGroup incomes [color: #2E7D5B, note: 'Incomes, less the deductions of taxes'] {
   finances.incomes
   finances.taxes
+  finances.allocations
 }
 
 TableGroup our_budgets [color: #3B5B92, note: 'Offering, savings, expenses, wants and debts, split by the preferences'] {

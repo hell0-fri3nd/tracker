@@ -1,0 +1,282 @@
+[
+  {
+    "id": "column.finances.expenses.is_every_payday",
+    "label": "Add column \"is_every_payday\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "is_every_payday",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_every_payday\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_every_payday\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_every_payday\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\" ADD COLUMN \"is_every_payday\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_every_payday\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_every_payday\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"is_every_payday\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "is_every_payday",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_every_payday\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "is_every_payday",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.offering.is_every_payday",
+    "label": "Add column \"is_every_payday\" to \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "is_every_payday",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_every_payday\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_every_payday\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_every_payday\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\" ADD COLUMN \"is_every_payday\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_every_payday\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_every_payday\" on \"offering\""
+        }
+      },
+      {
+        "description": "verify column \"is_every_payday\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "is_every_payday",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_every_payday\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "is_every_payday",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.savings.is_every_payday",
+    "label": "Add column \"is_every_payday\" to \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "is_every_payday",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_every_payday\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_every_payday\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_every_payday\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\" ADD COLUMN \"is_every_payday\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_every_payday\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_every_payday\" on \"savings\""
+        }
+      },
+      {
+        "description": "verify column \"is_every_payday\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "is_every_payday",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_every_payday\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "is_every_payday",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.wants.is_every_payday",
+    "label": "Add column \"is_every_payday\" to \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "is_every_payday",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_every_payday\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_every_payday\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_every_payday\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\" ADD COLUMN \"is_every_payday\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_every_payday\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "is_every_payday"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_every_payday\" on \"wants\""
+        }
+      },
+      {
+        "description": "verify column \"is_every_payday\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "is_every_payday",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_every_payday\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "is_every_payday",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

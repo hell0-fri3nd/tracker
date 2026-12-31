@@ -1,0 +1,68 @@
+// use prisma-8
+
+enum IncomeKind {
+  @@type("pg/text@1")
+  sahod     = "sahod"
+  recurring = "recurring"
+  one_time  = "one_time"
+}
+
+namespace finances {
+  model Income {
+    id          Uuid                                      @id(map: "pk_incomes") @onCreate(uuid(7))
+    +Audit
+    userId      Uuid                                      @map("user_id")
+    walletId    Uuid                                      @map("wallet_id")
+    kind        IncomeKind                                @default(sahod)
+    name        String(storage: varchar, length: 60)
+    description String(storage: varchar, length: 200)?
+    amount      Decimal(as: string, precision: 12, scale: 2)
+    receivedOn  Date                                      @map("received_on")
+    dayOfMonth  Int(storage: int2)?                       @map("day_of_month")
+    isOn        Boolean                                   @default(true) @map("is_on")
+    user        neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_incomes_neon_auth_user", index: "uq_incomes_user_id_name_received_on")
+    wallet      finances.Wallet                           @relation(fields: [walletId], references: [id], onDelete: Restrict, map: "fk_incomes_wallets")
+    taxes       Tax[]
+    allocations Allocation[]
+
+    @@unique([userId, name, receivedOn], map: "uq_incomes_user_id_name_received_on")
+    @@index([userId, receivedOn], map: "ix_incomes_user_id_received_on")
+    @@index([walletId], map: "ix_incomes_wallet_id")
+    @@check(expression: sql`amount > 0`, name: "ck_incomes_amount")
+    @@check(expression: sql`(kind = 'one_time') = (day_of_month is null)`, name: "ck_incomes_kind")
+    @@check(expression: sql`day_of_month between 1 and 31`, name: "ck_incomes_day_of_month")
+    @@map("incomes")
+  }
+
+  model Tax {
+    id       Uuid                                      @id(map: "pk_taxes") @onCreate(uuid(7))
+    +Audit
+    userId   Uuid                                      @map("user_id")
+    incomeId Uuid                                      @map("income_id")
+    name     String(storage: varchar, length: 60)
+    amount   Decimal(as: string, precision: 12, scale: 2)
+    user     neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_taxes_neon_auth_user")
+    income   Income                                    @relation(fields: [incomeId], references: [id], onDelete: Cascade, map: "fk_taxes_incomes", index: "uq_taxes_income_id_name")
+
+    @@unique([incomeId, name], map: "uq_taxes_income_id_name")
+    @@index([userId], map: "ix_taxes_user_id")
+    @@check(expression: sql`amount > 0`, name: "ck_taxes_amount")
+    @@map("taxes")
+  }
+
+  model Allocation {
+    id       Uuid                                      @id(map: "pk_allocations") @onCreate(uuid(7))
+    +Audit
+    userId   Uuid                                      @map("user_id")
+    incomeId Uuid                                      @map("income_id")
+    budget   Budget
+    amount   Decimal(as: string, precision: 12, scale: 2)
+    user     neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_allocations_neon_auth_user")
+    income   Income                                    @relation(fields: [incomeId], references: [id], onDelete: Cascade, map: "fk_allocations_incomes", index: "uq_allocations_income_id_budget")
+
+    @@unique([incomeId, budget], map: "uq_allocations_income_id_budget")
+    @@index([userId], map: "ix_allocations_user_id")
+    @@check(expression: sql`amount >= 0`, name: "ck_allocations_amount")
+    @@map("allocations")
+  }
+}

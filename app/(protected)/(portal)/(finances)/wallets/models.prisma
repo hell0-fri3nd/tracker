@@ -1,0 +1,58 @@
+// use prisma-8
+
+enum WalletKind {
+  @@type("pg/text@1")
+  wallet = "wallet"
+  bank   = "bank"
+}
+
+enum Budget {
+  @@type("pg/text@1")
+  offering = "offering"
+  savings  = "savings"
+  expenses = "expenses"
+  wants    = "wants"
+  debts    = "debts"
+}
+
+namespace finances {
+  model Wallet {
+    id           Uuid                                   @id(map: "pk_wallets") @onCreate(uuid(7))
+    +Audit
+    userId       Uuid                                   @map("user_id")
+    name         String(storage: varchar, length: 60)
+    description  String(storage: varchar, length: 200)?
+    kind         WalletKind
+    icon         String(storage: varchar, length: 40)
+    user         neon_auth.User                         @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_wallets_neon_auth_user", index: "uq_wallets_user_id_name")
+    transactions Transaction[]
+
+    @@unique([userId, name], map: "uq_wallets_user_id_name")
+    @@map("wallets")
+  }
+
+  model Transaction {
+    id           Uuid                                      @id(map: "pk_transactions") @onCreate(uuid(7))
+    +Audit
+    userId       Uuid                                      @map("user_id")
+    type         String(storage: varchar, length: 40)      @default("Expense")
+    walletId     Uuid?                                     @map("wallet_id")
+    budget       Budget?
+    budgetId     Uuid?                                     @map("budget_id")
+    name         String(storage: varchar, length: 60)
+    description  String(storage: varchar, length: 200)?
+    targetAmount Decimal(as: string, precision: 12, scale: 2) @default(0) @map("target_amount")
+    amount       Decimal(as: string, precision: 12, scale: 2)
+    user         neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_transactions_neon_auth_user", index: "ix_transactions_user_id_created_at")
+    wallet       Wallet?                                   @relation(fields: [walletId], references: [id], onDelete: Restrict, map: "fk_transactions_wallets")
+
+    @@index([userId, createdAt], map: "ix_transactions_user_id_created_at")
+    @@index([walletId], map: "ix_transactions_wallet_id")
+    @@index([budget, budgetId], map: "ix_transactions_budget_budget_id")
+    @@check(expression: sql`amount <> 0`, name: "ck_transactions_amount")
+    @@check(expression: sql`target_amount >= 0`, name: "ck_transactions_target_amount")
+    @@check(expression: sql`budget_id is null or budget is not null`, name: "ck_transactions_budget_id")
+    @@check(expression: sql`length(btrim(type)) > 0`, name: "ck_transactions_type")
+    @@map("transactions")
+  }
+}

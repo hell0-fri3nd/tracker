@@ -1,0 +1,48 @@
+// use prisma-8
+
+namespace ai_assistant {
+  model AuditEvent {
+    id           Uuid                                 @id(map: "pk_audit_events") @default(sql`gen_random_uuid()`)
+    occurredAt   DateTime                             @default(now()) @map("occurred_at")
+    recordedAt   DateTime                             @default(now()) @map("recorded_at")
+    occurredDate Date?                                @map("occurred_date")
+    occurredTime Time?                                @map("occurred_time")
+    category     String(storage: varchar, length: 16)
+    description  String
+    action       String(storage: varchar, length: 48)
+    outcome      String(storage: varchar, length: 16)
+    severity     String(storage: varchar, length: 16)
+    reason       String?
+    actorType    String(storage: varchar, length: 16)  @map("actor_type")
+    actorId      Uuid?                                @map("actor_id")
+    actorEmail   String(storage: varchar, length: 320)? @map("actor_email")
+    actorRole    String(storage: varchar, length: 32)?  @map("actor_role")
+    sessionHash  String(storage: char, length: 64)?     @map("session_hash")
+    targetType   String(storage: varchar, length: 48)?  @map("target_type")
+    targetId     Uuid?                                @map("target_id")
+    targetLabel  String?                              @map("target_label")
+    changes      Json(storage: jsonb)?
+    sourceIp     Inet?                                @map("source_ip")
+    geoCountry   String(storage: varchar, length: 64)?  @map("geo_country")
+    geoCity      String(storage: varchar, length: 128)? @map("geo_city")
+    userAgent    String?                              @map("user_agent")
+    requestId    Uuid?                                @map("request_id")
+    httpMethod   String(storage: varchar, length: 8)?   @map("http_method")
+    httpPath     String?                              @map("http_path")
+    httpStatus   Int?                                 @map("http_status")
+    pagePath     String?                              @map("page_path")
+    service      String(storage: varchar, length: 32)
+    source       String(storage: varchar, length: 16)?
+    version      String(storage: varchar, length: 32)?
+    environment  String(storage: varchar, length: 16)?
+
+    @@index([occurredAt], map: "ix_audit_events_occurred_at")
+    @@index([occurredDate], map: "ix_audit_events_occurred_date")
+    @@index([requestId], map: "ix_audit_events_request_id")
+    @@index([action, occurredAt], map: "ix_audit_events_action_occurred_at")
+    @@index([actorId, occurredAt], map: "ix_audit_events_actor_id_occurred_at")
+    @@index([targetType, targetId, occurredAt], map: "ix_audit_events_target_type_target_id_occurred_at")
+    @@check(expression: sql`category in ('created', 'updated', 'deleted', 'security')`, name: "ck_audit_events_category")
+    @@map("audit_events")
+  }
+}

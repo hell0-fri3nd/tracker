@@ -1,0 +1,29 @@
+// use prisma-8
+
+enum SplitMode {
+  @@type("pg/text@1")
+  percent = "percent"
+  manual  = "manual"
+}
+
+namespace finances {
+  model Preference {
+    id            Uuid                                      @id(map: "pk_preferences") @onCreate(uuid(7))
+    +Audit
+    userId        Uuid                                      @map("user_id")
+    splitMode     SplitMode                                 @default(percent) @map("split_mode")
+    offeringSplit Decimal(as: string, precision: 12, scale: 2) @default(10) @map("offering_split")
+    savingsSplit  Decimal(as: string, precision: 12, scale: 2) @default(20) @map("savings_split")
+    expensesSplit Decimal(as: string, precision: 12, scale: 2) @default(50) @map("expenses_split")
+    wantsSplit    Decimal(as: string, precision: 12, scale: 2) @default(20) @map("wants_split")
+    debtsSplit    Decimal(as: string, precision: 12, scale: 2) @default(0) @map("debts_split")
+    homeLayout    Json(storage: jsonb)?                     @map("home_layout")
+    isScoldingOn  Boolean                                   @default(true) @map("is_scolding_on")
+    user          neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_preferences_neon_auth_user")
+
+    @@unique([userId], map: "uq_preferences_user_id")
+    @@check(expression: sql`least(offering_split, savings_split, expenses_split, wants_split, debts_split) >= 0`, name: "ck_preferences_split")
+    @@check(expression: sql`split_mode <> 'percent' or greatest(offering_split, savings_split, expenses_split, wants_split, debts_split) <= 100`, name: "ck_preferences_split_percent")
+    @@map("preferences")
+  }
+}

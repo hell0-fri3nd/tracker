@@ -1,1 +1,10 @@
 // use prisma-8
+
+namespace neon_auth {
+  model User {
+    id Uuid @id(map: "user_pkey")
+
+    @@control(external)
+    @@map("user")
+  }
+}

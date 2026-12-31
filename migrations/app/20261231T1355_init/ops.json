@@ -1,0 +1,3206 @@
+[
+  {
+    "id": "schema.ai_assistant",
+    "label": "Create schema \"ai_assistant\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"ai_assistant\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"ai_assistant\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "schema.finances",
+    "label": "Create schema \"finances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"finances\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"finances\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "schema.neon_auth",
+    "label": "Create schema \"neon_auth\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"neon_auth\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"neon_auth\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.audit_events",
+    "label": "Create table \"audit_events\"",
+    "summary": "Creates table \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "table",
+        "name": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"audit_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"audit_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_events\"",
+        "sql": "CREATE TABLE \"ai_assistant\".\"audit_events\" (\n  \"action\" character varying(48) NOT NULL,\n  \"actor_email\" character varying(320),\n  \"actor_id\" uuid,\n  \"actor_role\" character varying(32),\n  \"actor_type\" character varying(16) NOT NULL,\n  \"category\" character varying(16) NOT NULL,\n  \"changes\" jsonb,\n  \"description\" text NOT NULL,\n  \"environment\" character varying(16),\n  \"geo_city\" character varying(128),\n  \"geo_country\" character varying(64),\n  \"http_method\" character varying(8),\n  \"http_path\" text,\n  \"http_status\" int4,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"occurred_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"occurred_date\" date,\n  \"occurred_time\" time,\n  \"outcome\" character varying(16) NOT NULL,\n  \"page_path\" text,\n  \"reason\" text,\n  \"recorded_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"request_id\" uuid,\n  \"service\" character varying(32) NOT NULL,\n  \"session_hash\" character(64),\n  \"severity\" character varying(16) NOT NULL,\n  \"source\" character varying(16),\n  \"source_ip\" inet,\n  \"target_id\" uuid,\n  \"target_label\" text,\n  \"target_type\" character varying(48),\n  \"user_agent\" text,\n  \"version\" character varying(32),\n  CONSTRAINT \"pk_audit_events\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_audit_events_category_2117d6c1\" CHECK (category in ('created', 'updated', 'deleted', 'security'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_events\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"audit_events\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"audit_events\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.audit_events",
+    "label": "Create table \"audit_events\"",
+    "summary": "Creates table \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"audit_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"audit_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_events\"",
+        "sql": "CREATE TABLE \"finances\".\"audit_events\" (\n  \"action\" character varying(48) NOT NULL,\n  \"actor_email\" character varying(320),\n  \"actor_id\" uuid,\n  \"actor_role\" character varying(32),\n  \"actor_type\" character varying(16) NOT NULL,\n  \"category\" character varying(16) NOT NULL,\n  \"changes\" jsonb,\n  \"description\" text NOT NULL,\n  \"environment\" character varying(16),\n  \"geo_city\" character varying(128),\n  \"geo_country\" character varying(64),\n  \"http_method\" character varying(8),\n  \"http_path\" text,\n  \"http_status\" int4,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"occurred_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"occurred_date\" date,\n  \"occurred_time\" time,\n  \"outcome\" character varying(16) NOT NULL,\n  \"page_path\" text,\n  \"reason\" text,\n  \"recorded_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"request_id\" uuid,\n  \"service\" character varying(32) NOT NULL,\n  \"session_hash\" character(64),\n  \"severity\" character varying(16) NOT NULL,\n  \"source\" character varying(16),\n  \"source_ip\" inet,\n  \"target_id\" uuid,\n  \"target_label\" text,\n  \"target_type\" character varying(48),\n  \"user_agent\" text,\n  \"version\" character varying(32),\n  CONSTRAINT \"pk_audit_events\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_audit_events_category_2117d6c1\" CHECK (category in ('created', 'updated', 'deleted', 'security'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_events\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"audit_events\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"audit_events\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.debts",
+    "label": "Create table \"debts\"",
+    "summary": "Creates table \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"debts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"debts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"debts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"debts\"",
+        "sql": "CREATE TABLE \"finances\".\"debts\" (\n  \"amount\" numeric(12,2),\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"total_amount\" numeric(12,2) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_debts\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_debts_amount_2612d8b9\" CHECK (amount > 0),\n  CONSTRAINT \"ck_debts_total_amount_78178404\" CHECK (total_amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"debts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"debts\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"debts\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.expenses",
+    "label": "Create table \"expenses\"",
+    "summary": "Creates table \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"expenses\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"expenses\"",
+        "sql": "CREATE TABLE \"finances\".\"expenses\" (\n  \"amount\" numeric(12,2),\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"is_bill\" bool DEFAULT false NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_expenses\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_expenses_amount_2612d8b9\" CHECK (amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"expenses\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"expenses\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"expenses\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.incomes",
+    "label": "Create table \"incomes\"",
+    "summary": "Creates table \"incomes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"incomes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"incomes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"incomes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"incomes\"",
+        "sql": "CREATE TABLE \"finances\".\"incomes\" (\n  \"amount\" numeric(12,2) NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"day_of_month\" int2,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"is_on\" bool DEFAULT true NOT NULL,\n  \"kind\" text DEFAULT 'sahod' NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"received_on\" date NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  \"wallet_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_incomes\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_incomes_amount_2612d8b9\" CHECK (amount > 0),\n  CONSTRAINT \"ck_incomes_day_of_month_6e2a837b\" CHECK (day_of_month between 1 and 31),\n  CONSTRAINT \"ck_incomes_kind_f3d289e8\" CHECK ((kind = 'one_time') = (day_of_month is null)),\n  CONSTRAINT \"incomes_kind_check_fb6e411b\" CHECK (\"kind\" IN ('sahod', 'recurring', 'one_time'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"incomes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"incomes\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"incomes\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.offering",
+    "label": "Create table \"offering\"",
+    "summary": "Creates table \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"offering\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"offering\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"offering\"",
+        "sql": "CREATE TABLE \"finances\".\"offering\" (\n  \"amount\" numeric(12,2),\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_offering\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_offering_amount_2612d8b9\" CHECK (amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"offering\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"offering\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"offering\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.preferences",
+    "label": "Create table \"preferences\"",
+    "summary": "Creates table \"preferences\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "preferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"preferences\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"preferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"preferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"preferences\"",
+        "sql": "CREATE TABLE \"finances\".\"preferences\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"debts_split\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"expenses_split\" numeric(12,2) DEFAULT '50.00'::numeric(12,2) NOT NULL,\n  \"home_layout\" jsonb,\n  \"id\" uuid NOT NULL,\n  \"is_scolding_on\" bool DEFAULT true NOT NULL,\n  \"offering_split\" numeric(12,2) DEFAULT '10.00'::numeric(12,2) NOT NULL,\n  \"savings_split\" numeric(12,2) DEFAULT '20.00'::numeric(12,2) NOT NULL,\n  \"split_mode\" text DEFAULT 'percent' NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  \"wants_split\" numeric(12,2) DEFAULT '20.00'::numeric(12,2) NOT NULL,\n  CONSTRAINT \"pk_preferences\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_preferences_split_9c2f0bd3\" CHECK (least(offering_split, savings_split, expenses_split, wants_split, debts_split) >= 0),\n  CONSTRAINT \"ck_preferences_split_percent_984c6e43\" CHECK (split_mode <> 'percent' or greatest(offering_split, savings_split, expenses_split, wants_split, debts_split) <= 100),\n  CONSTRAINT \"preferences_split_mode_check_474765fb\" CHECK (\"split_mode\" IN ('percent', 'manual'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"preferences\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"preferences\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"preferences\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.savings",
+    "label": "Create table \"savings\"",
+    "summary": "Creates table \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"savings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"savings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"savings\"",
+        "sql": "CREATE TABLE \"finances\".\"savings\" (\n  \"amount\" numeric(12,2),\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"total_amount\" numeric(12,2),\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_savings\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_savings_amount_2612d8b9\" CHECK (amount > 0),\n  CONSTRAINT \"ck_savings_total_amount_78178404\" CHECK (total_amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"savings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"savings\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"savings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.taxes",
+    "label": "Create table \"taxes\"",
+    "summary": "Creates table \"taxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "taxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"taxes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"taxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"taxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"taxes\"",
+        "sql": "CREATE TABLE \"finances\".\"taxes\" (\n  \"amount\" numeric(12,2) NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_taxes\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_taxes_amount_2612d8b9\" CHECK (amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"taxes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"taxes\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"taxes\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.transactions",
+    "label": "Create table \"transactions\"",
+    "summary": "Creates table \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"transactions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"transactions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"transactions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"transactions\"",
+        "sql": "CREATE TABLE \"finances\".\"transactions\" (\n  \"amount\" numeric(12,2) NOT NULL,\n  \"budget\" text,\n  \"budget_id\" uuid,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"target_amount\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"type\" character varying(40) DEFAULT 'Expense' NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  \"wallet_id\" uuid,\n  CONSTRAINT \"pk_transactions\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_transactions_amount_35de521b\" CHECK (amount <> 0),\n  CONSTRAINT \"ck_transactions_budget_id_9d4dc5d5\" CHECK (budget_id is null or budget is not null),\n  CONSTRAINT \"ck_transactions_target_amount_b646d404\" CHECK (target_amount >= 0),\n  CONSTRAINT \"ck_transactions_type_a3bb0607\" CHECK (length(btrim(type)) > 0),\n  CONSTRAINT \"transactions_budget_check_6d019a8f\" CHECK (\"budget\" IN ('offering', 'savings', 'expenses', 'wants', 'debts'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"transactions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"transactions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"transactions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.wallets",
+    "label": "Create table \"wallets\"",
+    "summary": "Creates table \"wallets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "wallets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"wallets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"wallets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"wallets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"wallets\"",
+        "sql": "CREATE TABLE \"finances\".\"wallets\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"icon\" character varying(40) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_wallets\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"wallets_kind_check_e80782d7\" CHECK (\"kind\" IN ('wallet', 'bank'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"wallets\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"wallets\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"wallets\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.wants",
+    "label": "Create table \"wants\"",
+    "summary": "Creates table \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "table",
+        "name": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"wants\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"wants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"wants\"",
+        "sql": "CREATE TABLE \"finances\".\"wants\" (\n  \"amount\" numeric(12,2),\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" uuid NOT NULL,\n  \"description\" character varying(200),\n  \"id\" uuid NOT NULL,\n  \"income_id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"total_amount\" numeric(12,2),\n  \"user_id\" uuid NOT NULL,\n  CONSTRAINT \"pk_wants\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ck_wants_amount_2612d8b9\" CHECK (amount > 0),\n  CONSTRAINT \"ck_wants_total_amount_78178404\" CHECK (total_amount > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"wants\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"finances\".\"wants\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"wants\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.expenses.uq_expenses_income_id_name",
+    "label": "Add unique constraint on \"expenses\" (income_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_expenses_income_id_name",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_expenses_income_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_expenses_income_id_name",
+          "finances",
+          "\"finances\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_expenses_income_id_name\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_expenses_income_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\" ADD CONSTRAINT \"uq_expenses_income_id_name\" UNIQUE (\"income_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_expenses_income_id_name\" exists on (income_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_expenses_income_id_name",
+          "finances",
+          "\"finances\".\"expenses\"",
+          "u",
+          "[\"income_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.incomes.uq_incomes_user_id_name_received_on",
+    "label": "Add unique constraint on \"incomes\" (user_id, name, received_on)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_incomes_user_id_name_received_on",
+        "table": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_incomes_user_id_name_received_on\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_incomes_user_id_name_received_on",
+          "finances",
+          "\"finances\".\"incomes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_incomes_user_id_name_received_on\" on \"incomes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_incomes_user_id_name_received_on\"",
+        "sql": "ALTER TABLE \"finances\".\"incomes\" ADD CONSTRAINT \"uq_incomes_user_id_name_received_on\" UNIQUE (\"user_id\", \"name\", \"received_on\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_incomes_user_id_name_received_on\" exists on (user_id, name, received_on)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_incomes_user_id_name_received_on",
+          "finances",
+          "\"finances\".\"incomes\"",
+          "u",
+          "[\"user_id\",\"name\",\"received_on\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.offering.uq_offering_income_id_name",
+    "label": "Add unique constraint on \"offering\" (income_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_offering_income_id_name",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_offering_income_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_offering_income_id_name",
+          "finances",
+          "\"finances\".\"offering\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_offering_income_id_name\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_offering_income_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\" ADD CONSTRAINT \"uq_offering_income_id_name\" UNIQUE (\"income_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_offering_income_id_name\" exists on (income_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_offering_income_id_name",
+          "finances",
+          "\"finances\".\"offering\"",
+          "u",
+          "[\"income_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.preferences.uq_preferences_user_id",
+    "label": "Add unique constraint on \"preferences\" (user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_preferences_user_id",
+        "table": "preferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_preferences_user_id\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_preferences_user_id",
+          "finances",
+          "\"finances\".\"preferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_preferences_user_id\" on \"preferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_preferences_user_id\"",
+        "sql": "ALTER TABLE \"finances\".\"preferences\" ADD CONSTRAINT \"uq_preferences_user_id\" UNIQUE (\"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_preferences_user_id\" exists on (user_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_preferences_user_id",
+          "finances",
+          "\"finances\".\"preferences\"",
+          "u",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.savings.uq_savings_income_id_name",
+    "label": "Add unique constraint on \"savings\" (income_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_savings_income_id_name",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_savings_income_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_savings_income_id_name",
+          "finances",
+          "\"finances\".\"savings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_savings_income_id_name\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_savings_income_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\" ADD CONSTRAINT \"uq_savings_income_id_name\" UNIQUE (\"income_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_savings_income_id_name\" exists on (income_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_savings_income_id_name",
+          "finances",
+          "\"finances\".\"savings\"",
+          "u",
+          "[\"income_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.taxes.uq_taxes_income_id_name",
+    "label": "Add unique constraint on \"taxes\" (income_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_taxes_income_id_name",
+        "table": "taxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_taxes_income_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_taxes_income_id_name",
+          "finances",
+          "\"finances\".\"taxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_taxes_income_id_name\" on \"taxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_taxes_income_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"taxes\" ADD CONSTRAINT \"uq_taxes_income_id_name\" UNIQUE (\"income_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_taxes_income_id_name\" exists on (income_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_taxes_income_id_name",
+          "finances",
+          "\"finances\".\"taxes\"",
+          "u",
+          "[\"income_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.wallets.uq_wallets_user_id_name",
+    "label": "Add unique constraint on \"wallets\" (user_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_wallets_user_id_name",
+        "table": "wallets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_wallets_user_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_wallets_user_id_name",
+          "finances",
+          "\"finances\".\"wallets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_wallets_user_id_name\" on \"wallets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_wallets_user_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"wallets\" ADD CONSTRAINT \"uq_wallets_user_id_name\" UNIQUE (\"user_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_wallets_user_id_name\" exists on (user_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_wallets_user_id_name",
+          "finances",
+          "\"finances\".\"wallets\"",
+          "u",
+          "[\"user_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.wants.uq_wants_income_id_name",
+    "label": "Add unique constraint on \"wants\" (income_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "unique",
+        "name": "uq_wants_income_id_name",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"uq_wants_income_id_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "uq_wants_income_id_name",
+          "finances",
+          "\"finances\".\"wants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"uq_wants_income_id_name\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"uq_wants_income_id_name\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\" ADD CONSTRAINT \"uq_wants_income_id_name\" UNIQUE (\"income_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"uq_wants_income_id_name\" exists on (income_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "uq_wants_income_id_name",
+          "finances",
+          "\"finances\".\"wants\"",
+          "u",
+          "[\"income_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "generated.ai_assistant.audit_events.occurred_date_time",
+    "label": "Generate ai_assistant.audit_events occurred_date and occurred_time from occurred_at in UTC",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "ai_assistant.audit_events exists",
+        "sql": "SELECT to_regclass('ai_assistant.audit_events') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "replace occurred_date and occurred_time with generated columns",
+        "sql": "ALTER TABLE \"ai_assistant\".\"audit_events\"\n  DROP COLUMN \"occurred_date\",\n  DROP COLUMN \"occurred_time\",\n  ADD COLUMN \"occurred_date\" date GENERATED ALWAYS AS ((occurred_at AT TIME ZONE 'UTC')::date) STORED,\n  ADD COLUMN \"occurred_time\" time GENERATED ALWAYS AS ((occurred_at AT TIME ZONE 'UTC')::time) STORED"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "occurred_date and occurred_time are generated",
+        "sql": "SELECT count(*) = 2 AS \"result\" FROM information_schema.columns WHERE table_schema = 'ai_assistant' AND table_name = 'audit_events' AND column_name IN ('occurred_date', 'occurred_time') AND is_generated = 'ALWAYS'"
+      }
+    ]
+  },
+  {
+    "id": "generated.finances.audit_events.occurred_date_time",
+    "label": "Generate finances.audit_events occurred_date and occurred_time from occurred_at in UTC",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "finances.audit_events exists",
+        "sql": "SELECT to_regclass('finances.audit_events') IS NOT NULL AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "replace occurred_date and occurred_time with generated columns",
+        "sql": "ALTER TABLE \"finances\".\"audit_events\"\n  DROP COLUMN \"occurred_date\",\n  DROP COLUMN \"occurred_time\",\n  ADD COLUMN \"occurred_date\" date GENERATED ALWAYS AS ((occurred_at AT TIME ZONE 'UTC')::date) STORED,\n  ADD COLUMN \"occurred_time\" time GENERATED ALWAYS AS ((occurred_at AT TIME ZONE 'UTC')::time) STORED"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "occurred_date and occurred_time are generated",
+        "sql": "SELECT count(*) = 2 AS \"result\" FROM information_schema.columns WHERE table_schema = 'finances' AND table_name = 'audit_events' AND column_name IN ('occurred_date', 'occurred_time') AND is_generated = 'ALWAYS'"
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_action_occurred_at",
+    "label": "Create index \"ix_audit_events_action_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_action_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_action_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_action_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_action_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_action_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_action_occurred_at\" ON \"ai_assistant\".\"audit_events\" (\"action\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_action_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_action_occurred_at\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"action\",\"occurred_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_actor_id_occurred_at",
+    "label": "Create index \"ix_audit_events_actor_id_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_actor_id_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_actor_id_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_actor_id_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_actor_id_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_actor_id_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_actor_id_occurred_at\" ON \"ai_assistant\".\"audit_events\" (\"actor_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_actor_id_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_actor_id_occurred_at\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"actor_id\",\"occurred_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_occurred_at",
+    "label": "Create index \"ix_audit_events_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_occurred_at\" ON \"ai_assistant\".\"audit_events\" (\"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_occurred_at\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"occurred_at\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_occurred_date",
+    "label": "Create index \"ix_audit_events_occurred_date\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_occurred_date",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_occurred_date\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_occurred_date\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_occurred_date\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_occurred_date\"",
+        "sql": "CREATE INDEX \"ix_audit_events_occurred_date\" ON \"ai_assistant\".\"audit_events\" (\"occurred_date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_occurred_date\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_occurred_date\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"occurred_date\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_request_id",
+    "label": "Create index \"ix_audit_events_request_id\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_request_id",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_request_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_request_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_request_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_request_id\"",
+        "sql": "CREATE INDEX \"ix_audit_events_request_id\" ON \"ai_assistant\".\"audit_events\" (\"request_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_request_id\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_request_id\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"request_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_target_type_target_id_occurred_at",
+    "label": "Create index \"ix_audit_events_target_type_target_id_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "ai_assistant",
+        "objectType": "index",
+        "name": "ix_audit_events_target_type_target_id_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_target_type_target_id_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_target_type_target_id_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_target_type_target_id_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_target_type_target_id_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_target_type_target_id_occurred_at\" ON \"ai_assistant\".\"audit_events\" (\"target_type\", \"target_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_target_type_target_id_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"ai_assistant\".\"ix_audit_events_target_type_target_id_occurred_at\"",
+          "i",
+          "I",
+          "\"ai_assistant\".\"audit_events\"",
+          "btree",
+          "[\"target_type\",\"target_id\",\"occurred_at\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_action_occurred_at",
+    "label": "Create index \"ix_audit_events_action_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_action_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_action_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_action_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_action_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_action_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_action_occurred_at\" ON \"finances\".\"audit_events\" (\"action\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_action_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_action_occurred_at\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"action\",\"occurred_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_actor_id_occurred_at",
+    "label": "Create index \"ix_audit_events_actor_id_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_actor_id_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_actor_id_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_actor_id_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_actor_id_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_actor_id_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_actor_id_occurred_at\" ON \"finances\".\"audit_events\" (\"actor_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_actor_id_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_actor_id_occurred_at\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"actor_id\",\"occurred_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_occurred_at",
+    "label": "Create index \"ix_audit_events_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_occurred_at\" ON \"finances\".\"audit_events\" (\"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_occurred_at\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"occurred_at\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_occurred_date",
+    "label": "Create index \"ix_audit_events_occurred_date\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_occurred_date",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_occurred_date\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_occurred_date\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_occurred_date\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_occurred_date\"",
+        "sql": "CREATE INDEX \"ix_audit_events_occurred_date\" ON \"finances\".\"audit_events\" (\"occurred_date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_occurred_date\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_occurred_date\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"occurred_date\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_request_id",
+    "label": "Create index \"ix_audit_events_request_id\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_request_id",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_request_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_request_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_request_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_request_id\"",
+        "sql": "CREATE INDEX \"ix_audit_events_request_id\" ON \"finances\".\"audit_events\" (\"request_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_request_id\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_request_id\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"request_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_events.ix_audit_events_target_type_target_id_occurred_at",
+    "label": "Create index \"ix_audit_events_target_type_target_id_occurred_at\" on \"audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_audit_events_target_type_target_id_occurred_at",
+        "table": "audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_audit_events_target_type_target_id_occurred_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_target_type_target_id_occurred_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_audit_events_target_type_target_id_occurred_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_audit_events_target_type_target_id_occurred_at\"",
+        "sql": "CREATE INDEX \"ix_audit_events_target_type_target_id_occurred_at\" ON \"finances\".\"audit_events\" (\"target_type\", \"target_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_audit_events_target_type_target_id_occurred_at\" exists on \"audit_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_audit_events_target_type_target_id_occurred_at\"",
+          "i",
+          "I",
+          "\"finances\".\"audit_events\"",
+          "btree",
+          "[\"target_type\",\"target_id\",\"occurred_at\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.debts.ix_debts_income_id",
+    "label": "Create index \"ix_debts_income_id\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_debts_income_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_debts_income_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_income_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_debts_income_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_debts_income_id\"",
+        "sql": "CREATE INDEX \"ix_debts_income_id\" ON \"finances\".\"debts\" (\"income_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_debts_income_id\" exists on \"debts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_income_id\"",
+          "i",
+          "I",
+          "\"finances\".\"debts\"",
+          "btree",
+          "[\"income_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.debts.ix_debts_user_id",
+    "label": "Create index \"ix_debts_user_id\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_debts_user_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_debts_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_debts_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_debts_user_id\"",
+        "sql": "CREATE INDEX \"ix_debts_user_id\" ON \"finances\".\"debts\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_debts_user_id\" exists on \"debts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"debts\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.expenses.ix_expenses_user_id",
+    "label": "Create index \"ix_expenses_user_id\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_expenses_user_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_expenses_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_expenses_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_expenses_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_expenses_user_id\"",
+        "sql": "CREATE INDEX \"ix_expenses_user_id\" ON \"finances\".\"expenses\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_expenses_user_id\" exists on \"expenses\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_expenses_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"expenses\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.incomes.ix_incomes_user_id_received_on",
+    "label": "Create index \"ix_incomes_user_id_received_on\" on \"incomes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_incomes_user_id_received_on",
+        "table": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_incomes_user_id_received_on\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_incomes_user_id_received_on\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_incomes_user_id_received_on\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_incomes_user_id_received_on\"",
+        "sql": "CREATE INDEX \"ix_incomes_user_id_received_on\" ON \"finances\".\"incomes\" (\"user_id\", \"received_on\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_incomes_user_id_received_on\" exists on \"incomes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_incomes_user_id_received_on\"",
+          "i",
+          "I",
+          "\"finances\".\"incomes\"",
+          "btree",
+          "[\"user_id\",\"received_on\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.incomes.ix_incomes_wallet_id",
+    "label": "Create index \"ix_incomes_wallet_id\" on \"incomes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_incomes_wallet_id",
+        "table": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_incomes_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_incomes_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_incomes_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_incomes_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_incomes_wallet_id\" ON \"finances\".\"incomes\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_incomes_wallet_id\" exists on \"incomes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_incomes_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"incomes\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.offering.ix_offering_user_id",
+    "label": "Create index \"ix_offering_user_id\" on \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_offering_user_id",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_offering_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_offering_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_offering_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_offering_user_id\"",
+        "sql": "CREATE INDEX \"ix_offering_user_id\" ON \"finances\".\"offering\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_offering_user_id\" exists on \"offering\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_offering_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"offering\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.savings.ix_savings_user_id",
+    "label": "Create index \"ix_savings_user_id\" on \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_savings_user_id",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_savings_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_savings_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_savings_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_savings_user_id\"",
+        "sql": "CREATE INDEX \"ix_savings_user_id\" ON \"finances\".\"savings\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_savings_user_id\" exists on \"savings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_savings_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"savings\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.taxes.ix_taxes_user_id",
+    "label": "Create index \"ix_taxes_user_id\" on \"taxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_taxes_user_id",
+        "table": "taxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_taxes_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_taxes_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_taxes_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_taxes_user_id\"",
+        "sql": "CREATE INDEX \"ix_taxes_user_id\" ON \"finances\".\"taxes\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_taxes_user_id\" exists on \"taxes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_taxes_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"taxes\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transactions.ix_transactions_budget_budget_id",
+    "label": "Create index \"ix_transactions_budget_budget_id\" on \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_transactions_budget_budget_id",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_transactions_budget_budget_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_budget_budget_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_transactions_budget_budget_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_transactions_budget_budget_id\"",
+        "sql": "CREATE INDEX \"ix_transactions_budget_budget_id\" ON \"finances\".\"transactions\" (\"budget\", \"budget_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_transactions_budget_budget_id\" exists on \"transactions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_budget_budget_id\"",
+          "i",
+          "I",
+          "\"finances\".\"transactions\"",
+          "btree",
+          "[\"budget\",\"budget_id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transactions.ix_transactions_user_id_created_at",
+    "label": "Create index \"ix_transactions_user_id_created_at\" on \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_transactions_user_id_created_at",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_transactions_user_id_created_at\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_user_id_created_at\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_transactions_user_id_created_at\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_transactions_user_id_created_at\"",
+        "sql": "CREATE INDEX \"ix_transactions_user_id_created_at\" ON \"finances\".\"transactions\" (\"user_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_transactions_user_id_created_at\" exists on \"transactions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_user_id_created_at\"",
+          "i",
+          "I",
+          "\"finances\".\"transactions\"",
+          "btree",
+          "[\"user_id\",\"created_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.transactions.ix_transactions_wallet_id",
+    "label": "Create index \"ix_transactions_wallet_id\" on \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_transactions_wallet_id",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_transactions_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_transactions_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_transactions_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_transactions_wallet_id\" ON \"finances\".\"transactions\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_transactions_wallet_id\" exists on \"transactions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"transactions\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.wants.ix_wants_user_id",
+    "label": "Create index \"ix_wants_user_id\" on \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_wants_user_id",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_wants_user_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_wants_user_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_wants_user_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_wants_user_id\"",
+        "sql": "CREATE INDEX \"ix_wants_user_id\" ON \"finances\".\"wants\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_wants_user_id\" exists on \"wants\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_wants_user_id\"",
+          "i",
+          "I",
+          "\"finances\".\"wants\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.debts.fk_debts_incomes",
+    "label": "Add foreign key \"fk_debts_incomes\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_debts_incomes",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_debts_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_debts_incomes",
+          "finances",
+          "\"finances\".\"debts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_debts_incomes\" on \"debts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_debts_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"debts\"\nADD CONSTRAINT \"fk_debts_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_debts_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_debts_incomes",
+          "finances",
+          "\"finances\".\"debts\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.debts.fk_debts_neon_auth_user",
+    "label": "Add foreign key \"fk_debts_neon_auth_user\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_debts_neon_auth_user",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_debts_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_debts_neon_auth_user",
+          "finances",
+          "\"finances\".\"debts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_debts_neon_auth_user\" on \"debts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_debts_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"debts\"\nADD CONSTRAINT \"fk_debts_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_debts_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_debts_neon_auth_user",
+          "finances",
+          "\"finances\".\"debts\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.expenses.fk_expenses_incomes",
+    "label": "Add foreign key \"fk_expenses_incomes\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_expenses_incomes",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_expenses_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_expenses_incomes",
+          "finances",
+          "\"finances\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_expenses_incomes\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_expenses_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\"\nADD CONSTRAINT \"fk_expenses_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_expenses_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_expenses_incomes",
+          "finances",
+          "\"finances\".\"expenses\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.expenses.fk_expenses_neon_auth_user",
+    "label": "Add foreign key \"fk_expenses_neon_auth_user\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_expenses_neon_auth_user",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_expenses_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_expenses_neon_auth_user",
+          "finances",
+          "\"finances\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_expenses_neon_auth_user\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_expenses_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\"\nADD CONSTRAINT \"fk_expenses_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_expenses_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_expenses_neon_auth_user",
+          "finances",
+          "\"finances\".\"expenses\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.incomes.fk_incomes_neon_auth_user",
+    "label": "Add foreign key \"fk_incomes_neon_auth_user\" on \"incomes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_incomes_neon_auth_user",
+        "table": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_incomes_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_incomes_neon_auth_user",
+          "finances",
+          "\"finances\".\"incomes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_incomes_neon_auth_user\" on \"incomes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_incomes_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"incomes\"\nADD CONSTRAINT \"fk_incomes_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_incomes_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_incomes_neon_auth_user",
+          "finances",
+          "\"finances\".\"incomes\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.incomes.fk_incomes_wallets",
+    "label": "Add foreign key \"fk_incomes_wallets\" on \"incomes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_incomes_wallets",
+        "table": "incomes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_incomes_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_incomes_wallets",
+          "finances",
+          "\"finances\".\"incomes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_incomes_wallets\" on \"incomes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_incomes_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"incomes\"\nADD CONSTRAINT \"fk_incomes_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_incomes_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_incomes_wallets",
+          "finances",
+          "\"finances\".\"incomes\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.offering.fk_offering_incomes",
+    "label": "Add foreign key \"fk_offering_incomes\" on \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_offering_incomes",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_offering_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_offering_incomes",
+          "finances",
+          "\"finances\".\"offering\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_offering_incomes\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_offering_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\"\nADD CONSTRAINT \"fk_offering_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_offering_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_offering_incomes",
+          "finances",
+          "\"finances\".\"offering\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.offering.fk_offering_neon_auth_user",
+    "label": "Add foreign key \"fk_offering_neon_auth_user\" on \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_offering_neon_auth_user",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_offering_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_offering_neon_auth_user",
+          "finances",
+          "\"finances\".\"offering\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_offering_neon_auth_user\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_offering_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\"\nADD CONSTRAINT \"fk_offering_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_offering_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_offering_neon_auth_user",
+          "finances",
+          "\"finances\".\"offering\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.preferences.fk_preferences_neon_auth_user",
+    "label": "Add foreign key \"fk_preferences_neon_auth_user\" on \"preferences\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_preferences_neon_auth_user",
+        "table": "preferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_preferences_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_preferences_neon_auth_user",
+          "finances",
+          "\"finances\".\"preferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_preferences_neon_auth_user\" on \"preferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_preferences_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"preferences\"\nADD CONSTRAINT \"fk_preferences_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_preferences_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_preferences_neon_auth_user",
+          "finances",
+          "\"finances\".\"preferences\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.savings.fk_savings_incomes",
+    "label": "Add foreign key \"fk_savings_incomes\" on \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_savings_incomes",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_savings_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_savings_incomes",
+          "finances",
+          "\"finances\".\"savings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_savings_incomes\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_savings_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\"\nADD CONSTRAINT \"fk_savings_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_savings_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_savings_incomes",
+          "finances",
+          "\"finances\".\"savings\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.savings.fk_savings_neon_auth_user",
+    "label": "Add foreign key \"fk_savings_neon_auth_user\" on \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_savings_neon_auth_user",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_savings_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_savings_neon_auth_user",
+          "finances",
+          "\"finances\".\"savings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_savings_neon_auth_user\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_savings_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\"\nADD CONSTRAINT \"fk_savings_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_savings_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_savings_neon_auth_user",
+          "finances",
+          "\"finances\".\"savings\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.taxes.fk_taxes_incomes",
+    "label": "Add foreign key \"fk_taxes_incomes\" on \"taxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_taxes_incomes",
+        "table": "taxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_taxes_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_taxes_incomes",
+          "finances",
+          "\"finances\".\"taxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_taxes_incomes\" on \"taxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_taxes_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"taxes\"\nADD CONSTRAINT \"fk_taxes_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_taxes_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_taxes_incomes",
+          "finances",
+          "\"finances\".\"taxes\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.taxes.fk_taxes_neon_auth_user",
+    "label": "Add foreign key \"fk_taxes_neon_auth_user\" on \"taxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_taxes_neon_auth_user",
+        "table": "taxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_taxes_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_taxes_neon_auth_user",
+          "finances",
+          "\"finances\".\"taxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_taxes_neon_auth_user\" on \"taxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_taxes_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"taxes\"\nADD CONSTRAINT \"fk_taxes_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_taxes_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_taxes_neon_auth_user",
+          "finances",
+          "\"finances\".\"taxes\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transactions.fk_transactions_neon_auth_user",
+    "label": "Add foreign key \"fk_transactions_neon_auth_user\" on \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_transactions_neon_auth_user",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_transactions_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_transactions_neon_auth_user",
+          "finances",
+          "\"finances\".\"transactions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_transactions_neon_auth_user\" on \"transactions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_transactions_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"transactions\"\nADD CONSTRAINT \"fk_transactions_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_transactions_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_transactions_neon_auth_user",
+          "finances",
+          "\"finances\".\"transactions\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.transactions.fk_transactions_wallets",
+    "label": "Add foreign key \"fk_transactions_wallets\" on \"transactions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_transactions_wallets",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_transactions_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_transactions_wallets",
+          "finances",
+          "\"finances\".\"transactions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_transactions_wallets\" on \"transactions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_transactions_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"transactions\"\nADD CONSTRAINT \"fk_transactions_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_transactions_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_transactions_wallets",
+          "finances",
+          "\"finances\".\"transactions\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.wallets.fk_wallets_neon_auth_user",
+    "label": "Add foreign key \"fk_wallets_neon_auth_user\" on \"wallets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_wallets_neon_auth_user",
+        "table": "wallets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_wallets_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_wallets_neon_auth_user",
+          "finances",
+          "\"finances\".\"wallets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_wallets_neon_auth_user\" on \"wallets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_wallets_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"wallets\"\nADD CONSTRAINT \"fk_wallets_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_wallets_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_wallets_neon_auth_user",
+          "finances",
+          "\"finances\".\"wallets\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.wants.fk_wants_incomes",
+    "label": "Add foreign key \"fk_wants_incomes\" on \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_wants_incomes",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_wants_incomes\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_wants_incomes",
+          "finances",
+          "\"finances\".\"wants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_wants_incomes\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_wants_incomes\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\"\nADD CONSTRAINT \"fk_wants_incomes\"\nFOREIGN KEY (\"income_id\")\nREFERENCES \"finances\".\"incomes\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_wants_incomes\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_wants_incomes",
+          "finances",
+          "\"finances\".\"wants\"",
+          "f",
+          "[\"income_id\"]",
+          "\"finances\".\"incomes\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.wants.fk_wants_neon_auth_user",
+    "label": "Add foreign key \"fk_wants_neon_auth_user\" on \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_wants_neon_auth_user",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_wants_neon_auth_user\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_wants_neon_auth_user",
+          "finances",
+          "\"finances\".\"wants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_wants_neon_auth_user\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_wants_neon_auth_user\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\"\nADD CONSTRAINT \"fk_wants_neon_auth_user\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"neon_auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_wants_neon_auth_user\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_wants_neon_auth_user",
+          "finances",
+          "\"finances\".\"wants\"",
+          "f",
+          "[\"user_id\"]",
+          "\"neon_auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

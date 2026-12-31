@@ -1,0 +1,21 @@
+// use prisma-8
+
+namespace finances {
+  model Offering {
+    id          Uuid                                       @id(map: "pk_offering") @onCreate(uuid(7))
+    +Audit
+    userId      Uuid                                       @map("user_id")
+    incomeId    Uuid                                       @map("income_id")
+    name        String(storage: varchar, length: 60)
+    description String(storage: varchar, length: 200)?
+    amount      Decimal(as: string, precision: 12, scale: 2)?
+    isEveryPayday Boolean                                  @default(true) @map("is_every_payday")
+    user        neon_auth.User                             @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_offering_neon_auth_user")
+    income      finances.Income                            @relation(fields: [incomeId], references: [id], onDelete: Restrict, map: "fk_offering_incomes", index: "uq_offering_income_id_name")
+
+    @@unique([incomeId, name], map: "uq_offering_income_id_name")
+    @@index([userId], map: "ix_offering_user_id")
+    @@check(expression: sql`amount > 0`, name: "ck_offering_amount")
+    @@map("offering")
+  }
+}
