@@ -85,7 +85,7 @@ Table finances.budgets [headercolor: #A07C18] {
   list finances.budget_list [not null, note: 'Where its rows go by default: additions for Savings, deductions for the others']
   percent numeric(5,2) [note: 'Share of the take-home: 10, 20, 50 and 20 at the start. Null when a peso amount is typed']
   amount numeric(12,2) [note: 'Pesos each cutoff, when typed by hand. Null when a percent is used']
-  is_daily boolean [not null, default: false, note: 'True when what is left is divided by the workdays, such as Expenses']
+  is_daily boolean [not null, default: false, note: 'True when what is left is divided by the days left, such as Expenses']
 
   checks {
     `num_nonnulls(percent, amount) = 1` [name: 'ck_budgets_percent_amount']
@@ -211,7 +211,6 @@ Table finances.additions [headercolor: #2E7D5B] {
 Table finances.preferences [headercolor: #1D1D1F] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_preferences_neon_auth_user to neon_auth.user.id, on delete restrict']
-  workdays jsonb [not null, default: `'[1,2,3,4,5]'`, note: 'Days worked, 1 Monday to 7 Sunday, checked by zod']
   home_layout jsonb [note: 'Order of the Home sections and which are hidden, checked by zod. Null is the default order']
 
   indexes {
