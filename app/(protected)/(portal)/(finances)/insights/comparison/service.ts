@@ -1,22 +1,15 @@
 import 'server-only';
 
 import { listLogs, type LogEntry } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
-import {
-  addMonths,
-  dayOfMonthOf,
-  firstDayOf,
-  formatDay,
-  lastDayOf,
-  listDates,
-  monthOf,
-} from '@/lib/dates';
+import { addMonths, dayOfMonthOf, formatShortMonth, lastDayOf, monthOf } from '@/lib/dates';
 import { addMoney, compareMoney } from '@/lib/money';
 import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
 
-import type { PlotPoint, Spending, SpendingRow } from './schemas';
+import type { Spending, SpendingRow, WeekTotal } from './schemas';
 
 const LONGEST_MONTH = 31;
+const WEEK_DAYS = 7;
 const NO_BUDGET = { id: 'none', name: 'No budget' };
 
 type Part = { id: string; name: string };
@@ -25,6 +18,18 @@ const sum = (logs: LogEntry[]): string => addMoney(...logs.map(({ amount }) => a
 
 const sumUpTo = (logs: LogEntry[], day: number): string =>
   sum(logs.filter(({ datedOn }) => dayOfMonthOf(datedOn) <= day));
+
+const sumDays = (logs: LogEntry[], from: number, to: number): string =>
+  sum(
+    logs.filter(({ datedOn }) => dayOfMonthOf(datedOn) >= from && dayOfMonthOf(datedOn) <= to),
+  );
+
+// Weeks of the month by day number: 1–7, 8–14, 15–21, 22–28, then 29 to the end.
+const listWeeks = (lastDay: number): { from: number; to: number }[] =>
+  Array.from({ length: Math.ceil(lastDay / WEEK_DAYS) }, (_, index) => ({
+    from: index * WEEK_DAYS + 1,
+    to: Math.min((index + 1) * WEEK_DAYS, lastDay),
+  }));
 
 const createCategoryGetter = (logs: LogEntry[]) => {
   const divided = new Set(logs.flatMap((log) => (log.categoryId ? (log.budgetId ?? []) : [])));
@@ -59,21 +64,31 @@ export const comparisonService = {
         : `${previousMonth}${to.slice(-3)}`;
     const previous = expenses.filter(({ datedOn }) => monthOf(datedOn) === previousMonth);
     const hasPrevious = previous.length > 0;
-    const dates = listDates(firstDayOf(month), lastDay);
-    const toComparedDay = (date: string) => (date === lastDay ? LONGEST_MONTH : dayOfMonthOf(date));
+    const toDay = dayOfMonthOf(to);
+    const lastDayNumber = dayOfMonthOf(lastDay);
+    const lastPreviousDayNumber = dayOfMonthOf(lastPreviousDay);
+    const isThisMonth = month === monthOf(today);
+    const weeks = listWeeks(lastDayNumber);
+    const toComparedDay = (day: number) => (day === lastDayNumber ? LONGEST_MONTH : day);
+    const shortMonth = formatShortMonth(month);
+
+    const createWeeks = (now: LogEntry[], before: LogEntry[]): WeekTotal[] =>
+      weeks.map(({ from, to: end }) => ({
+        label: `${shortMonth} ${from} to ${end}`,
+        days: `${from}–${end}`,
+        isCurrent: isThisMonth && toDay >= from && toDay <= end,
+        total: toDay >= from ? sumDays(now, from, Math.min(end, toDay)) : null,
+        compare:
+          hasPrevious && from <= lastPreviousDayNumber
+            ? sumDays(before, from, toComparedDay(end))
+            : null,
+      }));
 
     const createRow = (part: Part, now: LogEntry[], before: LogEntry[]): SpendingRow => ({
       ...part,
       amount: sum(now),
-      previous: sumUpTo(before, toComparedDay(to)),
-      points: dates.map(
-        (date): PlotPoint => ({
-          x: dayOfMonthOf(date) - 1,
-          label: formatDay(date),
-          total: date <= to ? sumUpTo(now, dayOfMonthOf(date)) : null,
-          compare: hasPrevious ? sumUpTo(before, toComparedDay(date)) : null,
-        }),
-      ),
+      previous: sumUpTo(before, toComparedDay(toDay)),
+      weeks: createWeeks(now, before),
     });
 
     const listRows = (getPart: (log: LogEntry) => Part): SpendingRow[] => {

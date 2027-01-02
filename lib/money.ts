@@ -32,6 +32,18 @@ export const formatPeso = (amount: string): string => {
   return `${sign}₱${grouped}.${decimals}`;
 };
 
+// A short amount that fits a narrow chart column: ₱850, ₱2,250, ₱12.3k, ₱123k, ₱1.2M.
+// The full amount stays in the column's label.
+export const formatPesoShort = (amount: string): string => {
+  const pesos = Math.round(Math.abs(Number(amount)));
+  const sign = Number(amount) < 0 ? '−' : '';
+  const trim = (value: number) => String(Number(value.toFixed(value < 100 ? 1 : 0)));
+
+  if (pesos < 10_000) return `${sign}₱${pesos.toLocaleString('en-PH')}`;
+  if (pesos < 1_000_000) return `${sign}₱${trim(pesos / 1_000)}k`;
+  return `${sign}₱${trim(pesos / 1_000_000)}M`;
+};
+
 export const addMoney = (...amounts: string[]): string =>
   toAmount(amounts.reduce((total, amount) => total + toCentavos(amount), 0));
 

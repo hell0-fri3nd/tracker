@@ -39,17 +39,19 @@ const CustomBreakdownRow = ({
             <span className={cn('min-w-0 wrap-anywhere', isPicked && 'font-semibold')}>
               {row.name}
             </span>
-            <span className="sr-only">{formatPeso(row.amount)}</span>
-            {changeText ? (
-              <span
-                className={cn(
-                  'shrink-0 text-sm tabular-nums',
-                  changeText.isMore ? 'text-warning' : 'text-muted-foreground',
-                )}
-              >
-                {changeText.text}
-              </span>
-            ) : null}
+            <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+              {changeText ? (
+                <span
+                  className={cn(
+                    'text-sm',
+                    changeText.isMore ? 'text-warning' : 'text-muted-foreground',
+                  )}
+                >
+                  {changeText.text}
+                </span>
+              ) : null}
+              <span className="font-medium">{formatPeso(row.amount)}</span>
+            </span>
           </span>
           <span aria-hidden="true" className="relative flex h-3 w-full items-center">
             {compareMoney(row.amount, '0') > 0 ? (

@@ -13,9 +13,10 @@ export const insightFiltersSchema = z.object({
 
 export type InsightFilters = z.infer<typeof insightFiltersSchema>;
 
-export type PlotPoint = {
-  x: number;
+export type WeekTotal = {
   label: string;
+  days: string;
+  isCurrent: boolean;
   total: string | null;
   compare: string | null;
 };
@@ -25,7 +26,7 @@ export type SpendingRow = {
   name: string;
   amount: string;
   previous: string;
-  points: PlotPoint[];
+  weeks: WeekTotal[];
 };
 
 export type Spending = {

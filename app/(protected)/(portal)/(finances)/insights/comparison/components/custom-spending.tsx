@@ -4,8 +4,8 @@ import { getMonthName } from '../lib/describe-spending';
 import { useInsightFilters } from '../lib/use-insight-filters';
 import type { Spending } from '../schemas';
 import CustomBreakdown from './custom-breakdown';
-import CustomPlot from './custom-plot';
 import CustomSpendingAnswer from './custom-spending-answer';
+import CustomWeekBars from './custom-week-bars';
 
 type CustomSpendingProps = {
   spending: Spending;
@@ -21,9 +21,9 @@ const CustomSpending = ({ spending }: CustomSpendingProps) => {
   const against = picked
     ? rows.find(({ id }) => id === filters.against && id !== picked.id)
     : undefined;
-  const points = against
-    ? shown.points.map((point, day) => ({ ...point, compare: against.points[day]?.total ?? null }))
-    : shown.points;
+  const weeks = against
+    ? shown.weeks.map((week, index) => ({ ...week, compare: against.weeks[index]?.total ?? null }))
+    : shown.weeks;
 
   const handlePick = (id: string | undefined) => changeFilters({ pick: id, against: undefined });
 
@@ -39,9 +39,9 @@ const CustomSpending = ({ spending }: CustomSpendingProps) => {
           onClear={() => handlePick(undefined)}
           onAgainstChange={(id) => changeFilters({ against: id })}
         />
-        <CustomPlot
-          title={`${shown.name}, running total by day`}
-          points={points}
+        <CustomWeekBars
+          title={`${shown.name}, spending by week`}
+          weeks={weeks}
           totalLabel={against ? shown.name : getMonthName(month)}
           compareLabel={against?.name ?? previousName}
         />
