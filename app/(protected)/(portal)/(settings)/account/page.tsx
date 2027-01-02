@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import CustomSettingsTabs from '@/components/custom/custom-settings-tabs';
 
 import CustomAccount from './components/custom-account';
+import CustomClearData from './components/custom-clear-data';
 import CustomDeleteAccount from './components/custom-delete-account';
 import { countAccountData, getProfile } from './interface';
 import { describeData } from './lib/data-summary';
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: 'Account' };
 
 const AccountPage = async () => {
   const [profile, counts] = await Promise.all([getProfile(), countAccountData()]);
+  const summary = describeData(counts);
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,7 +25,11 @@ const AccountPage = async () => {
       </div>
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
         <CustomAccount profile={profile} />
-        <CustomDeleteAccount summary={describeData(counts)} />
+        {/* Both ways to lose data share one column, the milder one first. */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <CustomClearData summary={summary} />
+          <CustomDeleteAccount summary={summary} />
+        </div>
       </div>
     </div>
   );

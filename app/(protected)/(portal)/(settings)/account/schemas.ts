@@ -13,4 +13,8 @@ export const deleteAccountSchema = z.object({ isConfirmed: z.literal(true) });
 
 export type DeleteAccount = z.infer<typeof deleteAccountSchema>;
 
+export const clearDataSchema = z.object({ isConfirmed: z.literal(true) });
+
+export type ClearData = z.infer<typeof clearDataSchema>;
+
 export const signOutSchema = z.object({});

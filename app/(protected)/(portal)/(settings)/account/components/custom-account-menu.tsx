@@ -58,12 +58,16 @@ const CustomAccountMenu = ({ profile }: CustomAccountMenuProps) => {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={isInSettings ? 'Account menu, in Settings' : 'Account menu'}
-        className={cn(
-          'flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-input bg-card transition-colors hover:bg-muted active:bg-muted aria-expanded:bg-muted motion-reduce:transition-none',
-          isInSettings && 'border-foreground ring-1 ring-foreground ring-inset',
-        )}
+        className="-mr-1 flex size-12 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-muted active:bg-muted aria-expanded:bg-muted motion-reduce:transition-none"
       >
-        <CustomAvatar profile={profile} className="size-full bg-transparent" />
+        <span
+          className={cn(
+            'flex size-10 items-center justify-center overflow-hidden rounded-full border border-input bg-card',
+            isInSettings && 'border-foreground ring-1 ring-foreground ring-inset',
+          )}
+        >
+          <CustomAvatar profile={profile} className="size-full bg-transparent" />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         aria-label="Account"

@@ -30,25 +30,46 @@ const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
 
 const SIGN_IN_AGAIN = 'For your safety, sign out and back in, then delete your account.';
 
+const SIGN_IN_AGAIN_TO_CLEAR = 'For your safety, sign out and back in, then clear your data.';
+
+type FinanceAuditEntry = { action: string; description: string };
+
+const DELETE_ENTRY: FinanceAuditEntry = {
+  action: 'account.delete',
+  description: 'Deleted the account and all its wallets, paydays, budgets and records',
+};
+
+const CLEAR_ENTRY: FinanceAuditEntry = {
+  action: 'account.clear',
+  description: 'Cleared all wallets, paydays, budgets and records, and kept the sign-in',
+};
+
 const getSignedInSession = async () => {
   const { data } = await auth.getSession();
   if (!data?.user?.id || !data.session) throw new SignedOutError();
   return data;
 };
 
-const assertFreshSession = (createdAt: Date | string) => {
+const assertFreshSession = (createdAt: Date | string, message: string) => {
   const age = Date.now() - new Date(createdAt).getTime();
-  if (!Number.isFinite(age) || age >= FRESH_SESSION_MS) throw new AppError(SIGN_IN_AGAIN);
+  if (!Number.isFinite(age) || age >= FRESH_SESSION_MS) throw new AppError(message);
 };
 
-const deleteFinanceRows = async (userId: string, audit: AuditRecorder): Promise<void> => {
+// Clears the finances only: every finances table, the preference included.
+// Clear data stops here; Delete account runs this, then removes the sign-in and
+// its sessions. Deleting the preference (budget split and its wallets) is what
+// sends a cleared account back through onboarding.
+const deleteFinanceRows = async (
+  userId: string,
+  audit: AuditRecorder,
+  entry: FinanceAuditEntry,
+): Promise<void> => {
   if (!userId) throw new SignedOutError();
   await db.transaction(async (tx) => {
     await audit(
       {
-        action: 'account.delete',
+        ...entry,
         category: 'deleted',
-        description: 'Deleted the account and all its wallets, paydays, budgets and records',
         severity: 'warning',
         targetType: 'user',
         targetId: userId,
@@ -122,7 +143,7 @@ export const accountService = {
     const { user, session } = await getSignedInSession();
     const audit = await openAudit();
     try {
-      assertFreshSession(session.createdAt);
+      assertFreshSession(session.createdAt, SIGN_IN_AGAIN);
     } catch (error) {
       await audit({
         action: 'account.delete',
@@ -136,7 +157,7 @@ export const accountService = {
       });
       throw error;
     }
-    await deleteFinanceRows(user.id, audit);
+    await deleteFinanceRows(user.id, audit, DELETE_ENTRY);
     try {
       await deleteAuthUser();
     } catch (error) {
@@ -153,5 +174,26 @@ export const accountService = {
       });
       await endEverySession();
     }
+  },
+
+  clear: async (): Promise<void> => {
+    const { user, session } = await getSignedInSession();
+    const audit = await openAudit();
+    try {
+      assertFreshSession(session.createdAt, SIGN_IN_AGAIN_TO_CLEAR);
+    } catch (error) {
+      await audit({
+        action: 'account.clear',
+        category: 'security',
+        description: 'Asked to clear all data with an old session',
+        outcome: 'denied',
+        severity: 'warning',
+        reason: 'Session older than 24 hours',
+        targetType: 'user',
+        targetId: user.id,
+      });
+      throw error;
+    }
+    await deleteFinanceRows(user.id, audit, CLEAR_ENTRY);
   },
 };

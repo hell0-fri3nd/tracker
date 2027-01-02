@@ -46,7 +46,7 @@ const CustomDeleteAccount = ({ summary }: CustomDeleteAccountProps) => {
     <CustomSection title="Delete account">
       <div className="flex flex-col gap-4 rounded-2xl bg-card p-4">
         <p className="text-base">
-          Deleting your account removes {summary}, then signs you out. You cannot undo it.
+          Deleting your account clears your data, {summary}, then removes your Google sign-in and every session. You cannot undo it.
         </p>
         <Button
           type="button"
@@ -61,7 +61,7 @@ const CustomDeleteAccount = ({ summary }: CustomDeleteAccountProps) => {
         open={isOpen}
         onOpenChange={setIsOpen}
         title="Delete your Tracker account?"
-        description="Your wallets, paydays, budgets, categories, goals, debts and every transaction are deleted, and you are signed out. You cannot undo this."
+        description="Your data is cleared, then your sign-in and every session are removed from Tracker. You cannot undo this."
         confirmLabel="Delete account"
         pendingLabel="Deleting…"
         isPending={isPending}
