@@ -1,13 +1,17 @@
 import 'server-only';
 
 import {
+  type BudgetUsage,
+  type CategoryUsage,
+  getCurrentCutoff,
   listCategories,
   listPaydays,
+  type Payday,
   readPaydayLedger,
 } from '@/app/(protected)/(portal)/(finances)/income/interface';
 import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import type { Ledger } from '@/lib/ledger';
-import { addMoney, subtractMoney } from '@/lib/money';
+import { addMoney, compareMoney, subtractMoney } from '@/lib/money';
 import { getToday } from '@/lib/today';
 
 import { logService } from '../logs/service';
@@ -25,24 +29,43 @@ const readLedger = async (): Promise<Ledger> => {
   };
 };
 
-type Row = { walletId: string; amount: string };
+type Row = { walletId: string | null; amount: string };
 
 type TargetRow = Row & { budgetId: string | null; categoryId: string | null; datedOn: string };
 
 const sum = (rows: { amount: string }[]): string => addMoney(...rows.map(({ amount }) => amount));
 
 const isCounted = (wallet: Wallet, row: Row, date: string, today: string): boolean =>
-  row.walletId === wallet.id && date >= wallet.openedOn && date <= today;
+  row.walletId === wallet.id && date <= today;
 
-const getBalance = (wallet: Wallet, ledger: Ledger, today: string): string => {
-  const incomes = ledger.incomes.filter((row) => isCounted(wallet, row, row.receivedOn, today));
-  const additions = ledger.additions.filter((row) => isCounted(wallet, row, row.datedOn, today));
-  const deductions = ledger.deductions.filter((row) => isCounted(wallet, row, row.datedOn, today));
-  return subtractMoney(
-    addMoney(wallet.openingBalance, sum(incomes), sum(additions)),
-    sum(deductions),
-  );
+type Holdings = {
+  items: CategoryUsage[];
+  /** Salary no budget or item holds yet. It stays in the wallet the salary came into. */
+  unassigned: { walletId: string; amount: string } | null;
 };
+
+const getUnassigned = ({ allocated, categories }: BudgetUsage): string => {
+  const set = addMoney(...categories.flatMap(({ amount }) => (amount === null ? [] : [amount])));
+  const rest = subtractMoney(allocated, set);
+  return compareMoney(rest, '0') > 0 ? rest : '0.00';
+};
+
+const listHoldings = async (paydays: Payday[]): Promise<Holdings> => {
+  const { cutoff, budgets } = await getCurrentCutoff();
+  const items = budgets.flatMap(({ categories }) => categories);
+  const payday = paydays.find(({ id }) => id === cutoff.incomeId);
+  const unsplit = payday && compareMoney(payday.unassigned, '0') > 0 ? payday.unassigned : '0.00';
+  const unassigned = payday
+    ? { walletId: payday.walletId, amount: addMoney(unsplit, ...budgets.map(getUnassigned)) }
+    : null;
+  return { items, unassigned };
+};
+
+const getBalance = (wallet: Wallet, { items, unassigned }: Holdings): string =>
+  addMoney(
+    ...items.filter(({ walletId }) => walletId === wallet.id).map(({ left }) => left),
+    unassigned?.walletId === wallet.id ? unassigned.amount : '0.00',
+  );
 
 const listSavingsTargets = async (): Promise<Set<string>> => {
   const [budgets, categories] = await Promise.all([listBudgets(), listCategories()]);
@@ -71,10 +94,9 @@ const getSaved = (
 
 export const balanceService = {
   list: async (wallets: Wallet[]): Promise<WalletBalance[]> => {
-    const ledger = await readLedger();
-    const today = getToday();
+    const holdings = await listHoldings(await listPaydays());
 
-    return wallets.map((wallet) => ({ ...wallet, balance: getBalance(wallet, ledger, today) }));
+    return wallets.map((wallet) => ({ ...wallet, balance: getBalance(wallet, holdings) }));
   },
 
   listHoldings: async (wallets: Wallet[]): Promise<WalletHolding[]> => {
@@ -83,6 +105,7 @@ export const balanceService = {
       listSavingsTargets(),
       listPaydays(),
     ]);
+    const holdings = await listHoldings(paydays);
     const today = getToday();
     const upcoming = paydays
       .filter(({ isUpcoming, receivedOn }) => isUpcoming && receivedOn > today)
@@ -92,7 +115,7 @@ export const balanceService = {
       const next = upcoming.find(({ walletId }) => walletId === wallet.id);
       return {
         ...wallet,
-        balance: getBalance(wallet, ledger, today),
+        balance: getBalance(wallet, holdings),
         saved: getSaved(wallet, ledger, targets, today),
         upcoming: next ? { amount: next.takeHome, receivedOn: next.receivedOn } : null,
       };

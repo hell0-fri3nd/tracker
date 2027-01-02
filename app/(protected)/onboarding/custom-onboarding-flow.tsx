@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { ChevronLeft } from 'lucide-react';
@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 
 import CustomIncomeStep from '@/app/(protected)/(portal)/(finances)/income/incomes/components/custom-income-step';
 import CustomWalletsStep from '@/app/(protected)/(portal)/(finances)/wallets/components/custom-wallets-step';
+import { getPlanTotals } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/plan-draft';
+import CustomAppLoading from '@/components/custom/custom-app-loading';
 import CustomLogo from '@/components/custom/custom-logo';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import { Button } from '@/components/ui/button';
@@ -20,10 +22,8 @@ import { cn } from '@/lib/utils';
 import { ONBOARDING_STEPS, useOnboardingStore } from '@/stores/onboarding-store';
 
 import { finishSetup } from './actions';
-import CustomBudgetWalletsStep from './custom-budget-wallets-step';
 import CustomBudgetsStep from './custom-budgets-step';
-import { toBudgetWallets } from './setup-budget-wallets';
-import { toSetupPlan } from './setup-budgets';
+import { getSetupTakeHome, toSetupBudgetWallets, toSetupPlan } from './setup-budgets';
 import { SETUP_FIELD_BY_STEP, sortSetupErrors } from './setup-errors';
 
 const COPY = {
@@ -34,10 +34,6 @@ const COPY = {
   sahod: {
     title: 'Your salary',
     hint: 'You can change these details at any time.',
-  },
-  'budget-wallets': {
-    title: 'Where each budget is kept',
-    hint: 'Pick the wallet for each budget. After setup, each budget\'s share of this payday is moved there from your salary wallet.',
   },
   budgets: {
     title: 'Split your salary',
@@ -58,6 +54,7 @@ const CustomOnboardingFlow = () => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [failure, setFailure] = useState<SetupFailure | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isFinished, setIsFinished] = useState(false);
   const stepIndex = useOnboardingStore((state) => Math.min(state.stepIndex, LAST_STEP_INDEX));
   const setStepIndex = useOnboardingStore((state) => state.setStepIndex);
   const reset = useOnboardingStore((state) => state.reset);
@@ -74,14 +71,18 @@ const CustomOnboardingFlow = () => {
     wallets: pickedWallets,
     incomes: hasSecond ? [incomes.first, incomes.second] : [incomes.first],
     plan: toSetupPlan(budgets, splitMode, incomes.first),
-    budgetWallets: toBudgetWallets(
-      budgets.map(({ id }) => id),
+    budgetWallets: toSetupBudgetWallets(
+      getPlanTotals(budgets, getSetupTakeHome(incomes.first)).rows,
       budgetWallets,
-      pickedWallets.map(({ key }) => ({ id: key })),
+      pickedWallets.map(({ key }) => key),
       incomes.first.walletId,
     ),
-    categories: [],
   };
+  // Clear the drafts only once this screen is gone, so step 1 never shows while home loads.
+  useEffect(() => () => {
+    if (isFinished) reset();
+  }, [isFinished, reset]);
+
   const serverErrors = failure ? keepUneditedErrors(failure.fieldErrors, failure.sent, setup) : {};
   const stepErrors = pickFieldErrors(serverErrors, SETUP_FIELD_BY_STEP[step]);
 
@@ -112,10 +113,12 @@ const CustomOnboardingFlow = () => {
       }
       toast.dismiss(ACTION_ERROR_TOAST);
       toast.success('Setup saved', { description: 'Add an expense when you spend.' });
+      setIsFinished(true);
       router.push(ROUTES.home);
-      reset();
     });
   };
+
+  if (isFinished) return <CustomAppLoading />;
 
   const actions = (
     <div className="sticky bottom-0 mt-auto flex gap-3 bg-background py-4">
@@ -170,11 +173,6 @@ const CustomOnboardingFlow = () => {
       ) : null}
       {step === 'sahod' ? (
         <CustomIncomeStep serverErrors={stepErrors} onComplete={handleComplete}>{actions}</CustomIncomeStep>
-      ) : null}
-      {step === 'budget-wallets' ? (
-        <CustomBudgetWalletsStep serverErrors={stepErrors} onComplete={handleComplete}>
-          {actions}
-        </CustomBudgetWalletsStep>
       ) : null}
       {step === 'budgets' ? (
         <CustomBudgetsStep serverErrors={stepErrors} onComplete={handleComplete}>{actions}</CustomBudgetsStep>

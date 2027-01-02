@@ -6,20 +6,29 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
 import CustomDialog from '@/components/custom/custom-dialog';
+import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { Button } from '@/components/ui/button';
 import type { IconName } from '@/lib/icon-names';
 import { useAddExpenseStore } from '@/stores/add-expense-store';
 
 import { createCategory } from '../actions';
-import { createCategoryDraft } from '../lib/category-draft';
+import { createCategoryDraft, pickItemWallet } from '../lib/category-draft';
+import type { Category } from '../schemas';
 import CustomCategoryForm from './custom-category-form';
 
 type CustomNewCategoryChipProps = {
   budgets: { id: string; name: string; icon?: IconName }[];
   defaultBudgetId: string;
+  wallets: PickerWallet[];
+  categories: Pick<Category, 'budgetId' | 'walletId'>[];
 };
 
-const CustomNewCategoryChip = ({ budgets, defaultBudgetId }: CustomNewCategoryChipProps) => {
+const CustomNewCategoryChip = ({
+  budgets,
+  defaultBudgetId,
+  wallets,
+  categories,
+}: CustomNewCategoryChipProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const budgetId = useAddExpenseStore((state) => state.budgetId) || defaultBudgetId;
 
@@ -36,8 +45,9 @@ const CustomNewCategoryChip = ({ budgets, defaultBudgetId }: CustomNewCategoryCh
       </Button>
       <CustomDialog open={isOpen} onOpenChange={setIsOpen} title="New category">
         <CustomCategoryForm
-          initial={createCategoryDraft(budgetId)}
+          initial={createCategoryDraft(budgetId, pickItemWallet(categories, wallets, budgetId))}
           budgets={budgets}
+          wallets={wallets}
           action={createCategory}
           submitLabel="Save category"
           onSaved={({ name }) => {

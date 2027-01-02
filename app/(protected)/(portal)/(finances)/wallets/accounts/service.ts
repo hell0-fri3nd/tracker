@@ -8,11 +8,9 @@ import {
   recordDenied,
 } from '@/app/(protected)/(portal)/(finances)/audit/interface';
 import { AppError } from '@/lib/errors';
-import { compareMoney } from '@/lib/money';
 import { requireUser } from '@/lib/session';
 import { db } from '@/prisma/db';
 
-import { toDatedOn } from '../lib/dated-on';
 import { getPlainIcon } from '../lib/plain-icon';
 import {
   type AddWallet,
@@ -25,10 +23,6 @@ import {
 
 export type Writer = Pick<typeof db, 'orm'>;
 
-export const OPENING_BALANCE_NAME = 'Opening balance';
-
-const COUNT_EVERY_DAY = '1970-01-01';
-
 const GONE_MESSAGE = 'This wallet no longer exists. Refresh the page.';
 
 type WalletRow = {
@@ -40,10 +34,6 @@ type WalletRow = {
   createdAt: Date;
 };
 
-type OpeningRow = { id: string; walletId: string | null; amount: string; createdAt: Date };
-
-type SavedWallets = { wallets: Wallet[]; openingIds: Set<string> };
-
 const getKind = (icon: WalletIcon): Wallet['kind'] =>
   getPlainIcon(icon) === 'landmark' ? 'bank' : 'wallet';
 
@@ -53,42 +43,21 @@ const readIcon = (row: WalletRow): WalletIcon => {
   return row.kind === 'bank' ? 'landmark' : 'wallet';
 };
 
-const isOpeningOf = (wallet: WalletRow, row: OpeningRow): boolean =>
-  row.walletId === wallet.id && row.createdAt.getTime() === wallet.createdAt.getTime();
+const toWallet = (row: WalletRow, isSavings = false): Wallet => ({
+  id: row.id,
+  name: row.name,
+  kind: row.kind,
+  icon: readIcon(row),
+  isSavings,
+  note: row.description,
+});
 
-const toWallet = (row: WalletRow, openings: OpeningRow[]): Wallet => {
-  const opening = openings.find((candidate) => isOpeningOf(row, candidate));
-  const openingBalance = opening?.amount ?? '0.00';
-  return {
-    id: row.id,
-    name: row.name,
-    kind: row.kind,
-    icon: readIcon(row),
-    openingBalance,
-    openedOn: opening ? toDatedOn(row.createdAt) : COUNT_EVERY_DAY,
-    isSavings: false,
-    note: row.description,
-  };
-};
-
-const loadWallets = async (userId: string): Promise<SavedWallets> => {
-  const [rows, openings] = await Promise.all([
-    db.orm.finances.Wallet.where({ userId })
-      .select('id', 'name', 'description', 'kind', 'icon', 'createdAt')
-      .orderBy([(row) => row.createdAt.asc(), (row) => row.id.asc()])
-      .all(),
-    db.orm.finances.Transaction.where({ userId, budget: null })
-      .where((row) => row.amount.gt('0'))
-      .where((row) => row.walletId.isNotNull())
-      .select('id', 'walletId', 'amount', 'createdAt')
-      .all(),
-  ]);
-  const used = openings.filter((opening) => rows.some((row) => isOpeningOf(row, opening)));
-
-  return {
-    wallets: rows.map((row) => toWallet(row, used)),
-    openingIds: new Set(used.map(({ id }) => id)),
-  };
+const loadWallets = async (userId: string): Promise<Wallet[]> => {
+  const rows = await db.orm.finances.Wallet.where({ userId })
+    .select('id', 'name', 'description', 'kind', 'icon', 'createdAt')
+    .orderBy([(row) => row.createdAt.asc(), (row) => row.id.asc()])
+    .all();
+  return rows.map((row) => toWallet(row));
 };
 
 const assertNameIsFree = (wallets: Wallet[], name: string, id?: string): void => {
@@ -104,8 +73,8 @@ const assertNameIsFree = (wallets: Wallet[], name: string, id?: string): void =>
 const insertWallet = async (
   writer: Writer,
   userId: string,
-  input: Pick<CreateWallet, 'name' | 'icon' | 'openingBalance'> & { note: string | null },
-): Promise<WalletRow & { openingBalance: string }> => {
+  input: Pick<CreateWallet, 'name' | 'icon'> & { note: string | null },
+): Promise<WalletRow> => {
   const created = await writer.orm.finances.Wallet.create({
     userId,
     createdBy: userId,
@@ -114,20 +83,6 @@ const insertWallet = async (
     kind: getKind(input.icon),
     icon: input.icon,
   });
-  if (compareMoney(input.openingBalance, '0') > 0) {
-    await writer.orm.finances.Transaction.create({
-      userId,
-      createdBy: userId,
-      type: OPENING_BALANCE_NAME,
-      walletId: created.id,
-      budget: null,
-      budgetId: null,
-      name: OPENING_BALANCE_NAME,
-      description: null,
-      amount: input.openingBalance,
-      createdAt: created.createdAt,
-    });
-  }
   return {
     id: created.id,
     name: created.name,
@@ -135,14 +90,13 @@ const insertWallet = async (
     kind: created.kind,
     icon: created.icon,
     createdAt: created.createdAt,
-    openingBalance: input.openingBalance,
   };
 };
 
 const recordCreated = async (
   audit: AuditRecorder,
   writer: Writer,
-  row: WalletRow & { openingBalance: string },
+  row: WalletRow,
 ): Promise<void> =>
   audit(
     {
@@ -158,7 +112,6 @@ const recordCreated = async (
           description: row.description,
           kind: row.kind,
           icon: row.icon,
-          openingBalance: row.openingBalance,
         },
         'after',
       ),
@@ -169,17 +122,12 @@ const recordCreated = async (
 export const walletService = {
   list: async (): Promise<Wallet[]> => {
     const userId = await requireUser();
-    return (await loadWallets(userId)).wallets;
-  },
-
-  listOpeningIds: async (): Promise<Set<string>> => {
-    const userId = await requireUser();
-    return (await loadWallets(userId)).openingIds;
+    return loadWallets(userId);
   },
 
   create: async ({ note, ...input }: AddWallet): Promise<void> => {
     const userId = await requireUser();
-    assertNameIsFree((await loadWallets(userId)).wallets, input.name);
+    assertNameIsFree(await loadWallets(userId), input.name);
     const audit = await openAudit();
     await db.transaction(async (tx) => {
       const row = await insertWallet(tx, userId, { ...input, note });
@@ -189,7 +137,7 @@ export const walletService = {
 
   update: async ({ id, note, ...changes }: UpdateWallet): Promise<void> => {
     const userId = await requireUser();
-    const { wallets } = await loadWallets(userId);
+    const wallets = await loadWallets(userId);
     const before = wallets.find((wallet) => wallet.id === id);
     if (!before) {
       await recordDenied({ targetType: 'wallets', targetId: id });
@@ -236,17 +184,7 @@ export const walletService = {
       for (const input of inputs) {
         const row = await insertWallet(writer, userId, { ...input, note: null });
         await recordCreated(audit, writer, row);
-        const hasOpening = compareMoney(row.openingBalance, '0') > 0;
-        wallets.push({
-          id: row.id,
-          name: row.name,
-          kind: row.kind,
-          icon: readIcon(row),
-          openingBalance: hasOpening ? row.openingBalance : '0.00',
-          openedOn: hasOpening ? toDatedOn(row.createdAt) : COUNT_EVERY_DAY,
-          isSavings: input.isSavings,
-          note: null,
-        });
+        wallets.push(toWallet(row, input.isSavings));
       }
       return wallets;
     };

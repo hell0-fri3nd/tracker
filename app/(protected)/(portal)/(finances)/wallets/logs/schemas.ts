@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { budgetKeySchema } from '@/lib/budget-keys';
 import { dateSchema, monthSchema } from '@/lib/dates';
-import { nameSchema, noteSchema } from '@/lib/form';
+import { blankToNull, nameSchema, noteSchema } from '@/lib/form';
 import { moneySchema } from '@/lib/money';
 import { getToday } from '@/lib/today';
 
@@ -23,14 +23,22 @@ const loggedDateSchema = dateSchema.refine(
   'Choose today or an earlier date',
 );
 
+const CATEGORY_MESSAGE = 'Choose a category or type a new one';
+
+const categoryNameSchema = z
+  .string(CATEGORY_MESSAGE)
+  .trim()
+  .min(1, CATEGORY_MESSAGE)
+  .max(60, 'Use 60 characters or fewer');
+
 export const createExpenseSchema = z.object({
   amount: moneySchema,
   budgetId: budgetKeySchema,
   categoryId: optionalIdSchema,
+  categoryName: blankToNull(categoryNameSchema).optional(),
   name: nameSchema,
   description: noteSchema,
   datedOn: loggedDateSchema,
-  walletId: z.uuid('Choose a wallet'),
 });
 
 export type CreateExpense = z.infer<typeof createExpenseSchema>;
@@ -39,6 +47,10 @@ export const updateExpenseSchema = createExpenseSchema.extend({ id: z.uuid() });
 
 export type UpdateExpense = z.infer<typeof updateExpenseSchema>;
 
+export const addExpenseSchema = createExpenseSchema.extend({ categoryName: categoryNameSchema });
+
+export const editExpenseSchema = updateExpenseSchema.extend({ categoryName: categoryNameSchema });
+
 export const payDebtSchema = z.object({
   categoryId: z.uuid('Choose a debt'),
   budgetId: z
@@ -46,40 +58,25 @@ export const payDebtSchema = z.object({
     .min(1, 'Choose the budget the money comes from.')
     .max(40, 'Choose the budget the money comes from.'),
   amount: moneySchema,
-  walletId: z.uuid('Choose a wallet').nullable(),
 });
 
 export type PayDebt = z.infer<typeof payDebtSchema>;
 
-export const createTransferSchema = z
-  .object({
-    amount: moneySchema,
-    fromWalletId: z.uuid('Choose a wallet'),
-    toWalletId: z.uuid('Choose a wallet'),
-    budgetId: optionalBudgetIdSchema,
-    categoryId: optionalIdSchema,
-    description: noteSchema,
-    datedOn: loggedDateSchema,
-  })
-  .refine((input) => input.fromWalletId !== input.toWalletId, {
-    path: ['toWalletId'],
-    message: 'Choose two different wallets',
-  });
+export const addMoneySchema = z.object({
+  amount: moneySchema,
+  budgetId: optionalBudgetIdSchema,
+  categoryId: optionalIdSchema,
+  description: noteSchema,
+  datedOn: loggedDateSchema,
+});
 
-export type CreateTransfer = z.infer<typeof createTransferSchema>;
+export type AddMoney = z.infer<typeof addMoneySchema>;
 
-export const moveLeftoverSchema = z
-  .object({
-    incomeId: z.uuid(),
-    amount: moneySchema,
-    fromWalletId: z.uuid('Choose a wallet'),
-    toWalletId: z.uuid('Choose a wallet'),
-    isEveryPayday: z.boolean(),
-  })
-  .refine((input) => input.fromWalletId !== input.toWalletId, {
-    path: ['toWalletId'],
-    message: 'Choose a different wallet',
-  });
+export const moveLeftoverSchema = z.object({
+  incomeId: z.uuid(),
+  amount: moneySchema,
+  isEveryPayday: z.boolean(),
+});
 
 export type MoveLeftover = z.infer<typeof moveLeftoverSchema>;
 
@@ -105,18 +102,13 @@ export type LogEntry = {
   description: string | null;
   amount: string;
   datedOn: string;
-  walletId: string;
-  walletName: string;
-  walletIcon: WalletIcon;
-  toWalletId: string | null;
-  toWalletName: string | null;
+  walletId: string | null;
+  walletName: string | null;
+  walletIcon: WalletIcon | null;
   budgetId: string | null;
   budgetName: string | null;
   categoryId: string | null;
   categoryName: string | null;
 };
 
-export type UsualItem = Pick<
-  LogEntry,
-  'id' | 'name' | 'amount' | 'budgetId' | 'categoryId' | 'walletId'
->;
+export type UsualItem = Pick<LogEntry, 'id' | 'name' | 'amount' | 'budgetId' | 'categoryId'>;

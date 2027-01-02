@@ -1,5 +1,3 @@
-import CustomExpenseLink from '@/components/custom/custom-expense-link';
-import { getLinkButtonClasses } from '@/components/custom/link-button-classes';
 import { addDays, listDates } from '@/lib/dates';
 import { addMoney } from '@/lib/money';
 import { getToday } from '@/lib/today';
@@ -30,22 +28,19 @@ const CustomHomeWeek = async () => {
 
   return (
     <section aria-labelledby="home-week" className="flex min-w-0 flex-col gap-2">
+      {/* Phones show the last 5 days (see custom-week-chart.tsx), so the title says so. */}
       <h2 id="home-week" className="text-base font-medium">
-        Last 7 days
+        <span className="md:hidden">Last 5 days</span>
+        <span className="max-md:hidden">Last 7 days</span>
       </h2>
       {shownLogs.length > 0 ? (
         <CustomWeekDays days={days} logs={shownLogs} today={today} />
       ) : (
-        <div className="flex flex-col items-start gap-4 rounded-2xl bg-card p-4">
-          <p className="text-base text-muted-foreground">
-            {hasAnyExpense
-              ? 'No expenses in the last 7 days. Add the last thing you paid for.'
-              : 'No expenses yet. Add the last thing you paid for.'}
-          </p>
-          <CustomExpenseLink className={getLinkButtonClasses('default')}>
-            Add expense
-          </CustomExpenseLink>
-        </div>
+        <p className="rounded-2xl bg-card p-4 text-base text-muted-foreground">
+          {hasAnyExpense
+            ? 'No expenses in the last 7 days.'
+            : 'No expenses yet.'}
+        </p>
       )}
     </section>
   );

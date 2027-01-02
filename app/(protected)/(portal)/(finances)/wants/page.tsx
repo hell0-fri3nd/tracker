@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { Gift } from 'lucide-react';
 
+import { pickItemWallet } from '@/app/(protected)/(portal)/(finances)/income/categories/lib/category-draft';
 import CustomNewItem from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-item';
 import CustomCategoryItem from '@/app/(protected)/(portal)/(finances)/income/components/custom-category-item';
 import {
@@ -9,15 +10,11 @@ import {
   getCurrentCutoff,
   listPaydays,
 } from '@/app/(protected)/(portal)/(finances)/income/interface';
-import {
-  listLogs,
-  listWalletHoldings,
-} from '@/app/(protected)/(portal)/(finances)/wallets/interface';
+import { listLogs } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import CustomCategoryAction from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-category-action';
-import CustomLogList from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-log-list';
+import CustomRecentLogs from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-recent-logs';
 import { loadExpenseOptions } from '@/app/(protected)/(portal)/(finances)/wallets/logs/lib/load-expense-options';
 import CustomAffordCheck from '@/components/custom/custom-afford-check';
-import CustomBudgetHistory from '@/components/custom/custom-budget-history';
 import CustomBudgetLead from '@/components/custom/custom-budget-lead';
 import CustomBudgetPage from '@/components/custom/custom-budget-page';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
@@ -37,15 +34,16 @@ const BUDGET_NAME = 'Wants';
 export const metadata: Metadata = { title: BUDGET_NAME };
 
 const WantsPage = async () => {
-  const [{ cutoff, budgets }, wallets, options, paydays, logs] = await Promise.all([
+  const [{ cutoff, budgets }, options, paydays, logs] = await Promise.all([
     getCurrentCutoff(),
-    listWalletHoldings(),
     loadExpenseOptions(),
     listPaydays(),
     listLogs().catch(() => null),
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const itemWallets = options.wallets.map(({ id, name, icon }) => ({ id, name, icon }));
+  const itemWalletId = pickItemWallet(budget.categories, itemWallets, budget.id);
   const share = { name: budget.name, allocated: budget.allocated };
 
   const lead = getBudgetLead(budget, {
@@ -72,6 +70,7 @@ const WantsPage = async () => {
     <CustomCategoryItem
       key={category.id}
       category={category}
+      wallets={itemWallets}
       mode="goals"
       share={share}
       view={toGoalView(category)}
@@ -80,8 +79,6 @@ const WantsPage = async () => {
           <CustomCategoryAction
             category={category}
             intent="add-money"
-            wallets={wallets}
-            walletId={options.walletId}
             today={options.today}
           />
         )
@@ -100,6 +97,8 @@ const WantsPage = async () => {
   const addButton = (
     <CustomNewItem
       budgetId={budget.id}
+      walletId={itemWalletId}
+      wallets={itemWallets}
       mode="goals"
       share={share}
       label="Add goal"
@@ -112,6 +111,13 @@ const WantsPage = async () => {
       headerText={lead.headerText}
       isOver={lead.isOver}
       lead={<CustomBudgetLead {...lead} budgetName={budget.name} />}
+      recent={
+        history ? (
+          <CustomRecentLogs logs={history} options={options} budgetName={budget.name} />
+        ) : (
+          <CustomPartError title="Transactions did not load" />
+        )
+      }
       feature={
         <CustomSection title="Can I afford it?">
           <div className="rounded-2xl bg-card p-4">
@@ -150,6 +156,7 @@ const WantsPage = async () => {
                     <CustomCategoryItem
                       key={category.id}
                       category={category}
+                      wallets={itemWallets}
                       mode="goals"
                       share={share}
                       view={toSpendView(category)}
@@ -160,15 +167,6 @@ const WantsPage = async () => {
             </>
           ) : null}
         </CustomItemList>
-      }
-      more={
-        history ? (
-          <CustomBudgetHistory count={history.length}>
-            <CustomLogList logs={history} options={options} />
-          </CustomBudgetHistory>
-        ) : (
-          <CustomPartError title="Transactions did not load" />
-        )
       }
     />
   );

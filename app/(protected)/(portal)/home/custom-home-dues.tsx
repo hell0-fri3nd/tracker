@@ -7,18 +7,13 @@ import { formatPeso } from '@/lib/money';
 import { getToday } from '@/lib/today';
 
 import { getDuesText } from './dues-text';
-import { loadCutoff, loadLogs, loadWallets } from './home-data';
+import { loadCutoff, loadWallets } from './home-data';
 
 const CustomHomeDues = async () => {
-  const [{ budgets, dues, leftToPay }, logs, wallets] = await Promise.all([
-    loadCutoff(),
-    loadLogs(),
-    loadWallets(),
-  ]);
+  const [{ budgets, dues, leftToPay }, wallets] = await Promise.all([loadCutoff(), loadWallets()]);
   const hasBills = budgets.some(({ categories }) =>
     categories.some(({ kind }) => kind === 'bill' || kind === 'debt'),
   );
-  const walletId = logs.find(({ kind }) => kind === 'expense')?.walletId ?? wallets[0]?.id ?? '';
   const today = getToday();
 
   if (!hasBills) return null;
@@ -50,8 +45,7 @@ const CustomHomeDues = async () => {
               <span className="shrink-0 tabular-nums">{formatPeso(due.missing)}</span>
               <CustomPayButton
                 item={due}
-                wallets={wallets}
-                walletId={walletId}
+                wallet={wallets.find(({ id }) => id === due.walletId) ?? null}
                 today={today}
               />
             </li>

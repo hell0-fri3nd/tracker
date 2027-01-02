@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { PiggyBank } from 'lucide-react';
 
+import { pickItemWallet } from '@/app/(protected)/(portal)/(finances)/income/categories/lib/category-draft';
 import CustomNewItem from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-item';
 import CustomCategoryItem from '@/app/(protected)/(portal)/(finances)/income/components/custom-category-item';
 import {
@@ -16,10 +17,9 @@ import {
 } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import CustomCategoryAction from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-category-action';
 import CustomLeftoverButton from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-leftover-button';
-import CustomLogList from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-log-list';
+import CustomRecentLogs from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-recent-logs';
 import { loadExpenseOptions } from '@/app/(protected)/(portal)/(finances)/wallets/logs/lib/load-expense-options';
 import CustomAffordCheck from '@/components/custom/custom-afford-check';
-import CustomBudgetHistory from '@/components/custom/custom-budget-history';
 import CustomBudgetLead from '@/components/custom/custom-budget-lead';
 import CustomBudgetPage from '@/components/custom/custom-budget-page';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
@@ -52,6 +52,8 @@ const SavingsPage = async () => {
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const itemWallets = options.wallets.map(({ id, name, icon }) => ({ id, name, icon }));
+  const itemWalletId = pickItemWallet(budget.categories, itemWallets, budget.id);
   const share = { name: budget.name, allocated: budget.allocated };
 
   const savingsWallets = (wallets ?? [])
@@ -65,7 +67,6 @@ const SavingsPage = async () => {
   });
   const own = budget.categories.filter(({ kind }) => kind === 'goal' || kind === 'regular');
   const goals = own.filter(({ kind }) => kind === 'goal').toSorted(byReachedLast);
-  const others = own.filter(({ kind }) => kind === 'regular');
   const overSet = getOverSetTotal(own, budget.allocated);
   const hasLeftover = last !== null && compareMoney(last.left, '0') > 0;
   const next = paydays.findLast(({ isUpcoming, day }) => isUpcoming && day !== null);
@@ -74,26 +75,20 @@ const SavingsPage = async () => {
   const history = logs?.filter(
     ({ budgetId, datedOn }) => budgetId === budget.id && datedOn >= cutoff.start,
   );
-  const savingsWalletId = savingsWallets[0]?.id ?? wallets?.[0]?.id ?? '';
-  const spendingWalletId =
-    options.walletId === savingsWalletId
-      ? (wallets?.find(({ id }) => id !== savingsWalletId)?.id ?? options.walletId)
-      : options.walletId;
 
   const renderRow = (category: CategoryUsage) => (
     <CustomCategoryItem
       key={category.id}
       category={category}
+      wallets={itemWallets}
       mode="goals"
       share={share}
       view={toGoalView(category)}
       action={
-        category.kind === 'goal' && !isGoalReached(category) && wallets ? (
+        category.kind === 'goal' && !isGoalReached(category) ? (
           <CustomCategoryAction
             category={category}
             intent="add-money"
-            wallets={wallets}
-            walletId={options.walletId}
             today={options.today}
           />
         ) : null
@@ -104,6 +99,8 @@ const SavingsPage = async () => {
   const addButton = (
     <CustomNewItem
       budgetId={budget.id}
+      walletId={itemWalletId}
+      wallets={itemWallets}
       mode="goals"
       share={share}
       label="Add goal"
@@ -116,20 +113,21 @@ const SavingsPage = async () => {
       headerText={lead.headerText}
       isOver={lead.isOver}
       lead={<CustomBudgetLead {...lead} budgetName={budget.name} />}
+      recent={
+        history ? (
+          <CustomRecentLogs logs={history} options={options} budgetName={budget.name} />
+        ) : (
+          <CustomPartError title="Transactions did not load" />
+        )
+      }
       feature={
         <>
-          {hasLeftover && wallets ? (
+          {hasLeftover ? (
             <div className="flex flex-col gap-3 rounded-2xl bg-card p-4">
               <p className="text-base tabular-nums">
                 {formatPeso(last.left)} left from the pay period that ended {formatDay(last.end)}
               </p>
-              <CustomLeftoverButton
-                incomeId={last.incomeId}
-                left={last.left}
-                wallets={wallets}
-                fromWalletId={spendingWalletId}
-                toWalletId={savingsWalletId}
-              />
+              <CustomLeftoverButton incomeId={last.incomeId} left={last.left} />
             </div>
           ) : null}
           {wallets ? (
@@ -141,7 +139,7 @@ const SavingsPage = async () => {
       }
       items={
         <CustomItemList
-          title="Goals and categories"
+          title="Goals"
           addButton={addButton}
           note={
             overSet ? (
@@ -157,42 +155,20 @@ const SavingsPage = async () => {
             />
           }
         >
-          {own.length > 0 ? (
-            <>
-              {goals.length > 0 ? (
-                <CustomItemGroup title={others.length > 0 ? 'Goals' : undefined}>
-                  {goals.map(renderRow)}
-                </CustomItemGroup>
-              ) : null}
-              {others.length > 0 ? (
-                <CustomItemGroup title={goals.length > 0 ? 'Categories' : undefined}>
-                  {others.map(renderRow)}
-                </CustomItemGroup>
-              ) : null}
-            </>
-          ) : null}
+          {goals.length > 0 ? <CustomItemGroup>{goals.map(renderRow)}</CustomItemGroup> : null}
         </CustomItemList>
       }
       more={
-        <>
-          <CustomMoreFold title="Check a price">
-            <div className="px-4 pt-1 pb-4 md:px-0">
-              <CustomAffordCheck
-                budgetName={budget.name}
-                free={free}
-                perPayday={perPayday}
-                nextPayday={cutoff.nextPayday}
-              />
-            </div>
-          </CustomMoreFold>
-          {history ? (
-            <CustomBudgetHistory count={history.length}>
-              <CustomLogList logs={history} options={options} />
-            </CustomBudgetHistory>
-          ) : (
-            <CustomPartError title="Transactions did not load" />
-          )}
-        </>
+        <CustomMoreFold title="Check a price">
+          <div className="px-4 pt-1 pb-4 md:px-0">
+            <CustomAffordCheck
+              budgetName={budget.name}
+              free={free}
+              perPayday={perPayday}
+              nextPayday={cutoff.nextPayday}
+            />
+          </div>
+        </CustomMoreFold>
       }
     />
   );

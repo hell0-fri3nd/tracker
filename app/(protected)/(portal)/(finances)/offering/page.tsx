@@ -1,25 +1,22 @@
 import type { Metadata } from 'next';
 
-import { HandHeart } from 'lucide-react';
+import { HandHeart, Plus } from 'lucide-react';
 
-import CustomNewItem from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-item';
 import CustomCategoryItem from '@/app/(protected)/(portal)/(finances)/income/components/custom-category-item';
 import { getCurrentCutoff } from '@/app/(protected)/(portal)/(finances)/income/interface';
-import {
-  listLogs,
-  listWalletHoldings,
-} from '@/app/(protected)/(portal)/(finances)/wallets/interface';
+import { listLogs } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import CustomCategoryAction from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-category-action';
-import CustomLogList from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-log-list';
+import CustomRecentLogs from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-recent-logs';
 import { loadExpenseOptions } from '@/app/(protected)/(portal)/(finances)/wallets/logs/lib/load-expense-options';
-import CustomBudgetHistory from '@/components/custom/custom-budget-history';
 import CustomBudgetLead from '@/components/custom/custom-budget-lead';
 import CustomBudgetPage from '@/components/custom/custom-budget-page';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
+import CustomExpenseLink from '@/components/custom/custom-expense-link';
 import CustomItemGroup from '@/components/custom/custom-item-group';
 import CustomItemList from '@/components/custom/custom-item-list';
 import CustomOverSetNote from '@/components/custom/custom-over-set-note';
 import CustomPartError from '@/components/custom/custom-part-error';
+import { getLinkButtonClasses } from '@/components/custom/link-button-classes';
 import { type BudgetLead, getBudgetLead } from '@/lib/budget-headline';
 import { getOverSetTotal, toGiveView } from '@/lib/budget-items';
 import { isMoreThanZero } from '@/lib/item-status';
@@ -32,14 +29,14 @@ const BUDGET_NAME = 'Offering';
 export const metadata: Metadata = { title: BUDGET_NAME };
 
 const OfferingPage = async () => {
-  const [{ cutoff, budgets }, wallets, options, logs] = await Promise.all([
+  const [{ cutoff, budgets }, options, logs] = await Promise.all([
     getCurrentCutoff(),
-    listWalletHoldings(),
     loadExpenseOptions(),
     listLogs().catch(() => null),
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const itemWallets = options.wallets.map(({ id, name, icon }) => ({ id, name, icon }));
   const share = { name: budget.name, allocated: budget.allocated };
 
   const own = budget.categories.filter(({ kind }) => kind === 'regular' || kind === 'bill');
@@ -63,13 +60,13 @@ const OfferingPage = async () => {
   );
 
   const addButton = (
-    <CustomNewItem
-      budgetId={budget.id}
-      mode="offering"
-      share={share}
-      label="Add category"
-      title={`New category in ${budget.name}`}
-    />
+    <CustomExpenseLink
+      target={{ budgetId: budget.id, categoryId: '' }}
+      className={getLinkButtonClasses('outline')}
+    >
+      <Plus aria-hidden="true" className="size-5" />
+      Add expense
+    </CustomExpenseLink>
   );
 
   return (
@@ -77,6 +74,13 @@ const OfferingPage = async () => {
       headerText={lead.headerText}
       isOver={lead.isOver}
       lead={<CustomBudgetLead {...lead} budgetName={budget.name} />}
+      recent={
+        history ? (
+          <CustomRecentLogs logs={history} options={options} budgetName={budget.name} />
+        ) : (
+          <CustomPartError title="Transactions did not load" />
+        )
+      }
       items={
         <CustomItemList
           title="Categories"
@@ -107,6 +111,7 @@ const OfferingPage = async () => {
                   <CustomCategoryItem
                     key={category.id}
                     category={category}
+                    wallets={itemWallets}
                     mode="offering"
                     share={share}
                     view={{ ...toGiveView(category), isDone: false }}
@@ -118,8 +123,6 @@ const OfferingPage = async () => {
                         <CustomCategoryAction
                           category={category}
                           intent="give"
-                          wallets={wallets}
-                          walletId={options.walletId}
                           today={options.today}
                         />
                       ) : null
@@ -130,15 +133,6 @@ const OfferingPage = async () => {
             </CustomItemGroup>
           ) : null}
         </CustomItemList>
-      }
-      more={
-        history ? (
-          <CustomBudgetHistory count={history.length}>
-            <CustomLogList logs={history} options={options} />
-          </CustomBudgetHistory>
-        ) : (
-          <CustomPartError title="Transactions did not load" />
-        )
       }
     />
   );

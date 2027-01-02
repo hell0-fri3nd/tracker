@@ -7,14 +7,15 @@ import { cn } from '@/lib/utils';
 
 import type { LogEntry } from '../schemas';
 
-const getDetails = (log: LogEntry): string[] => {
-  if (log.kind === 'transfer') {
-    return [`${log.walletName} to ${log.toWalletName ?? 'another wallet'}`];
-  }
-  return [log.categoryName, log.budgetName].filter(
-    (text): text is string => text !== null && text !== log.name,
-  );
-};
+// A category named like its budget, such as Savings in Savings, is said once,
+// not "Savings Savings"; this also keeps each detail's key unique.
+const getDetails = (log: LogEntry): string[] => [
+  ...new Set(
+    [log.categoryName, log.budgetName].filter(
+      (text): text is string => text !== null && text !== log.name,
+    ),
+  ),
+];
 
 type CustomLogRowProps = {
   log: LogEntry;
@@ -54,10 +55,12 @@ const CustomLogRow = ({ log, icon, onSelect }: CustomLogRowProps) => {
           ) : null}
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span title={log.walletName} className="max-sm:hidden">
-            <CustomIcon name={log.walletIcon} size={18} />
-            <span className="sr-only">{log.walletName}</span>
-          </span>
+          {log.walletIcon === null || log.walletName === null ? null : (
+            <span title={log.walletName} className="max-sm:hidden">
+              <CustomIcon name={log.walletIcon} size={18} />
+              <span className="sr-only">{log.walletName}</span>
+            </span>
+          )}
           <span
             className={cn(
               'text-base tabular-nums',

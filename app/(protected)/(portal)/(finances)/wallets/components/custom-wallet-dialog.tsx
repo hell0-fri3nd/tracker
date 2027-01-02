@@ -13,7 +13,6 @@ const BLANK_WALLET: WalletDraft = {
   id: '',
   name: '',
   icon: 'landmark',
-  openingBalance: '',
   note: '',
 };
 
@@ -27,7 +26,6 @@ const toDraft = (wallet: WalletHolding): WalletDraft => ({
   id: wallet.id,
   name: wallet.name,
   icon: wallet.icon,
-  openingBalance: '',
   note: wallet.note ?? '',
 });
 

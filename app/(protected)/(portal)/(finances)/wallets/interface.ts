@@ -3,14 +3,14 @@ import 'server-only';
 import { walletService, type Writer } from './accounts/service';
 import { balanceService } from './balances/service';
 import type { CreateExpense, LogEntry, LogQuery, PayDebt, UsualItem } from './logs/schemas';
-import { type LogRows, logService, type SetupMove } from './logs/service';
+import { type LogRows, logService } from './logs/service';
 import type { CreateWallet, UpdateWallet, Wallet, WalletBalance, WalletHolding } from './schemas';
 
 export { createExpenseSchema } from './logs/schemas';
 
 export type { CreateExpense, LogEntry, LogQuery, PayDebt, UsualItem } from './logs/schemas';
 
-export type { LogRows, SetupMove } from './logs/service';
+export type { LogRows } from './logs/service';
 
 export type { Writer as WalletWriter } from './accounts/service';
 
@@ -26,9 +26,6 @@ export const hasOwnWallets = async (): Promise<boolean> => walletService.hasOwn(
 
 export const replaceWallets = async (inputs: CreateWallet[], client?: Writer): Promise<Wallet[]> =>
   walletService.replaceAll(inputs, client);
-
-export const moveSetupShares = async (moves: SetupMove[], client: Writer): Promise<void> =>
-  logService.saveSetupMoves(moves, client);
 
 export const updateWallet = async (input: UpdateWallet): Promise<void> =>
   walletService.update(input);

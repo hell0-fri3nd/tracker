@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
-import { dateSchema } from '@/lib/dates';
 import { nameSchema, noteSchema } from '@/lib/form';
 import { WALLET_ICON_NAMES } from '@/lib/icon-names';
-import { amountSchema, moneyOrZeroSchema } from '@/lib/money';
 
 export const walletIconSchema = z.enum(WALLET_ICON_NAMES, 'Choose a wallet type');
 
@@ -14,8 +12,6 @@ export const walletSchema = z.object({
   name: nameSchema,
   kind: z.enum(['bank', 'wallet']),
   icon: walletIconSchema,
-  openingBalance: amountSchema,
-  openedOn: dateSchema,
   isSavings: z.boolean(),
   note: z.string().max(200).nullable().default(null),
 });
@@ -25,7 +21,6 @@ export type Wallet = z.infer<typeof walletSchema>;
 export const createWalletSchema = z.object({
   name: nameSchema,
   icon: walletIconSchema,
-  openingBalance: moneyOrZeroSchema,
   isSavings: z.boolean(),
 });
 
@@ -53,7 +48,7 @@ export const addWalletSchema = createWalletSchema
 export type AddWallet = z.infer<typeof addWalletSchema>;
 
 export const updateWalletSchema = createWalletSchema
-  .omit({ openingBalance: true, isSavings: true })
+  .omit({ isSavings: true })
   .extend({ id: z.uuid(), note: noteSchema });
 
 export type UpdateWallet = z.infer<typeof updateWalletSchema>;

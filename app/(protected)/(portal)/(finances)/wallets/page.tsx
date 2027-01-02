@@ -32,7 +32,7 @@ const WalletsPage = async ({ searchParams }: PageProps<'/wallets'>) => {
     );
   }
 
-  return <CustomWalletsView wallets={wallets} filters={filters} today={today} />;
+  return <CustomWalletsView wallets={wallets} filters={filters} />;
 };
 
 export default WalletsPage;

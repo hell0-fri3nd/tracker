@@ -11,6 +11,7 @@ type CustomBudgetPageProps = {
   headerText: string;
   isOver: boolean;
   lead: ReactNode;
+  recent?: ReactNode;
   feature?: ReactNode;
   items: ReactNode;
   more?: ReactNode;
@@ -20,6 +21,7 @@ const CustomBudgetPage = ({
   headerText,
   isOver,
   lead,
+  recent,
   feature,
   items,
   more,
@@ -46,6 +48,7 @@ const CustomBudgetPage = ({
           <div ref={leadRef} className="min-w-0">
             {lead}
           </div>
+          {recent ? <div className="min-w-0">{recent}</div> : null}
           {feature ? <div className="flex min-w-0 flex-col gap-6">{feature}</div> : null}
           {more ? (
             <div className="order-1 flex min-w-0 flex-col items-stretch gap-2 lg:order-none lg:items-start lg:gap-0">

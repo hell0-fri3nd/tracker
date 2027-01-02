@@ -27,7 +27,7 @@ const CustomProposalSlip = ({ entry, saveAction, wallets }: CustomProposalSlipPr
   const setProposalStatus = useChatStore((state) => state.setProposalStatus);
   const { proposal, status } = entry;
   const labels = PROPOSAL_LABELS[proposal.kind];
-  const needsWallet = proposal.kind === 'expense';
+  const needsWallet = proposal.kind !== 'expense';
   const walletId = entry.walletId ?? (wallets.length === 1 ? wallets[0].id : null);
   const wallet = wallets.find(({ id }) => id === walletId) ?? null;
 

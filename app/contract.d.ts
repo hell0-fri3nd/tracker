@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'85ea163b2f510bb780f04b25974f3231647b4b61a4cc216cb7ad505eb21f987b'>;
+  StorageHashBase<'55dc68313a4ac95a447f6e754b42baf452548b415ebcee1333c627380da9ef9e'>;
 export type ExecutionHash =
   ExecutionHashBase<'ceccc1c1b6d13c3f91f208a80033e792ce313bd569e86a151caba93c3c9fd0a3'>;
 export type ProfileHash =
@@ -480,9 +480,11 @@ export namespace Models {
     name: FieldOutputTypes['finances']['Debt']['name'];
     totalAmount: FieldOutputTypes['finances']['Debt']['totalAmount'];
     userId: FieldOutputTypes['finances']['Debt']['userId'];
+    walletId: FieldOutputTypes['finances']['Debt']['walletId'];
     income: finances_Income;
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'income' | 'user';
+    wallet: finances_Wallet;
+    readonly [RelationKeys]?: 'income' | 'user' | 'wallet';
   };
   export type finances_Expense = {
     amount: FieldOutputTypes['finances']['Expense']['amount'];
@@ -495,9 +497,11 @@ export namespace Models {
     isEveryPayday: FieldOutputTypes['finances']['Expense']['isEveryPayday'];
     name: FieldOutputTypes['finances']['Expense']['name'];
     userId: FieldOutputTypes['finances']['Expense']['userId'];
+    walletId: FieldOutputTypes['finances']['Expense']['walletId'];
     income: finances_Income;
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'income' | 'user';
+    wallet: finances_Wallet;
+    readonly [RelationKeys]?: 'income' | 'user' | 'wallet';
   };
   export type finances_Income = {
     amount: FieldOutputTypes['finances']['Income']['amount'];
@@ -528,9 +532,11 @@ export namespace Models {
     isEveryPayday: FieldOutputTypes['finances']['Offering']['isEveryPayday'];
     name: FieldOutputTypes['finances']['Offering']['name'];
     userId: FieldOutputTypes['finances']['Offering']['userId'];
+    walletId: FieldOutputTypes['finances']['Offering']['walletId'];
     income: finances_Income;
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'income' | 'user';
+    wallet: finances_Wallet;
+    readonly [RelationKeys]?: 'income' | 'user' | 'wallet';
   };
   export type finances_Preference = {
     createdAt: FieldOutputTypes['finances']['Preference']['createdAt'];
@@ -559,9 +565,11 @@ export namespace Models {
     name: FieldOutputTypes['finances']['Saving']['name'];
     totalAmount: FieldOutputTypes['finances']['Saving']['totalAmount'];
     userId: FieldOutputTypes['finances']['Saving']['userId'];
+    walletId: FieldOutputTypes['finances']['Saving']['walletId'];
     income: finances_Income;
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'income' | 'user';
+    wallet: finances_Wallet;
+    readonly [RelationKeys]?: 'income' | 'user' | 'wallet';
   };
   export type finances_Tax = {
     amount: FieldOutputTypes['finances']['Tax']['amount'];
@@ -587,10 +595,8 @@ export namespace Models {
     targetAmount: FieldOutputTypes['finances']['Transaction']['targetAmount'];
     type: FieldOutputTypes['finances']['Transaction']['type'];
     userId: FieldOutputTypes['finances']['Transaction']['userId'];
-    walletId: FieldOutputTypes['finances']['Transaction']['walletId'];
     user: neon_auth_User;
-    wallet: finances_Wallet | null;
-    readonly [RelationKeys]?: 'user' | 'wallet';
+    readonly [RelationKeys]?: 'user';
   };
   export type finances_Wallet = {
     createdAt: FieldOutputTypes['finances']['Wallet']['createdAt'];
@@ -601,9 +607,8 @@ export namespace Models {
     kind: FieldOutputTypes['finances']['Wallet']['kind'];
     name: FieldOutputTypes['finances']['Wallet']['name'];
     userId: FieldOutputTypes['finances']['Wallet']['userId'];
-    transactions: finances_Transaction[];
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'transactions' | 'user';
+    readonly [RelationKeys]?: 'user';
   };
   export type finances_Want = {
     amount: FieldOutputTypes['finances']['Want']['amount'];
@@ -616,9 +621,11 @@ export namespace Models {
     name: FieldOutputTypes['finances']['Want']['name'];
     totalAmount: FieldOutputTypes['finances']['Want']['totalAmount'];
     userId: FieldOutputTypes['finances']['Want']['userId'];
+    walletId: FieldOutputTypes['finances']['Want']['walletId'];
     income: finances_Income;
     user: neon_auth_User;
-    readonly [RelationKeys]?: 'income' | 'user';
+    wallet: finances_Wallet;
+    readonly [RelationKeys]?: 'income' | 'user' | 'wallet';
   };
   export type neon_auth_User = {
     id: FieldOutputTypes['neon_auth']['User']['id'];
@@ -1351,6 +1358,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly wallet_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_debts' };
               uniques: readonly [];
@@ -1363,6 +1376,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_debts_user_id';
                   readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ix_debts_wallet_id';
+                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -1392,6 +1410,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_debts_neon_auth_user';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'debts';
+                    readonly columns: readonly ['wallet_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wallets';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'fk_debts_wallets';
                 },
               ];
             };
@@ -1470,6 +1501,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly wallet_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_expenses' };
               uniques: readonly [
@@ -1482,6 +1519,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_expenses_user_id';
                   readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ix_expenses_wallet_id';
+                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -1511,6 +1553,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_expenses_neon_auth_user';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'expenses';
+                    readonly columns: readonly ['wallet_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wallets';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'fk_expenses_wallets';
                 },
               ];
             };
@@ -1715,6 +1770,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly wallet_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_offering' };
               uniques: readonly [
@@ -1727,6 +1788,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_offering_user_id';
                   readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ix_offering_wallet_id';
+                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -1756,6 +1822,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_offering_neon_auth_user';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'offering';
+                    readonly columns: readonly ['wallet_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wallets';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'fk_offering_wallets';
                 },
               ];
             };
@@ -1962,6 +2041,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly wallet_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_savings' };
               uniques: readonly [
@@ -1974,6 +2059,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_savings_user_id';
                   readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ix_savings_wallet_id';
+                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -2003,6 +2093,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_savings_neon_auth_user';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'savings';
+                    readonly columns: readonly ['wallet_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wallets';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'fk_savings_wallets';
                 },
               ];
             };
@@ -2181,12 +2284,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly wallet_id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_transactions' };
               uniques: readonly [];
@@ -2199,11 +2296,6 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_transactions_user_id_created_at';
                   readonly columns: readonly ['user_id', 'created_at'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'ix_transactions_wallet_id';
-                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -2220,19 +2312,6 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_transactions_neon_auth_user';
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'finances' & NamespaceId;
-                    readonly tableName: 'transactions';
-                    readonly columns: readonly ['wallet_id'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'finances' & NamespaceId;
-                    readonly tableName: 'wallets';
-                    readonly columns: readonly ['id'];
-                  };
-                  readonly name: 'fk_transactions_wallets';
                 },
               ];
             };
@@ -2388,6 +2467,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly wallet_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'pk_wants' };
               uniques: readonly [
@@ -2400,6 +2485,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'ix_wants_user_id';
                   readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ix_wants_wallet_id';
+                  readonly columns: readonly ['wallet_id'];
                   readonly unique: false;
                 },
               ];
@@ -2429,6 +2519,19 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'fk_wants_neon_auth_user';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wants';
+                    readonly columns: readonly ['wallet_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'finances' & NamespaceId;
+                    readonly tableName: 'wallets';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'fk_wants_wallets';
                 },
               ];
             };
@@ -3161,6 +3264,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly walletId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly income: {
@@ -3187,6 +3294,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly wallet: {
+                readonly to: {
+                  readonly namespace: 'finances' & NamespaceId;
+                  readonly model: 'Wallet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['walletId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'debts';
@@ -3201,6 +3320,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly totalAmount: { readonly column: 'total_amount' };
                 readonly userId: { readonly column: 'user_id' };
+                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };
@@ -3262,6 +3382,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly walletId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly income: {
@@ -3288,6 +3412,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly wallet: {
+                readonly to: {
+                  readonly namespace: 'finances' & NamespaceId;
+                  readonly model: 'Wallet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['walletId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'expenses';
@@ -3303,6 +3439,7 @@ type ContractBase = Omit<
                 readonly isEveryPayday: { readonly column: 'is_every_payday' };
                 readonly name: { readonly column: 'name' };
                 readonly userId: { readonly column: 'user_id' };
+                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };
@@ -3494,6 +3631,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly walletId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly income: {
@@ -3520,6 +3661,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly wallet: {
+                readonly to: {
+                  readonly namespace: 'finances' & NamespaceId;
+                  readonly model: 'Wallet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['walletId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'offering';
@@ -3534,6 +3687,7 @@ type ContractBase = Omit<
                 readonly isEveryPayday: { readonly column: 'is_every_payday' };
                 readonly name: { readonly column: 'name' };
                 readonly userId: { readonly column: 'user_id' };
+                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };
@@ -3707,6 +3861,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly walletId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly income: {
@@ -3733,6 +3891,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly wallet: {
+                readonly to: {
+                  readonly namespace: 'finances' & NamespaceId;
+                  readonly model: 'Wallet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['walletId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'savings';
@@ -3748,6 +3918,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly totalAmount: { readonly column: 'total_amount' };
                 readonly userId: { readonly column: 'user_id' };
+                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };
@@ -3904,10 +4075,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
-              readonly walletId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
             };
             readonly relations: {
               readonly user: {
@@ -3919,18 +4086,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly on: {
                   readonly localFields: readonly ['userId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly wallet: {
-                readonly to: {
-                  readonly namespace: 'finances' & NamespaceId;
-                  readonly model: 'Wallet';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['walletId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
@@ -3950,7 +4105,6 @@ type ContractBase = Omit<
                 readonly targetAmount: { readonly column: 'target_amount' };
                 readonly type: { readonly column: 'type' };
                 readonly userId: { readonly column: 'user_id' };
-                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };
@@ -4006,17 +4160,6 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly transactions: {
-                readonly to: {
-                  readonly namespace: 'finances' & NamespaceId;
-                  readonly model: 'Transaction';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['walletId'];
-                };
-              };
               readonly user: {
                 readonly to: {
                   readonly namespace: 'neon_auth' & NamespaceId;
@@ -4107,6 +4250,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly walletId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly income: {
@@ -4133,6 +4280,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly wallet: {
+                readonly to: {
+                  readonly namespace: 'finances' & NamespaceId;
+                  readonly model: 'Wallet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['walletId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'wants';
@@ -4148,6 +4307,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly totalAmount: { readonly column: 'total_amount' };
                 readonly userId: { readonly column: 'user_id' };
+                readonly walletId: { readonly column: 'wallet_id' };
               };
             };
           };

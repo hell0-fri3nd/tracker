@@ -1,8 +1,7 @@
-import type {
-  BudgetUsage,
-  CategoryUsage,
-} from '@/app/(protected)/(portal)/(finances)/income/interface';
+import type { BudgetUsage } from '@/app/(protected)/(portal)/(finances)/income/interface';
+import { getDebtLead } from '@/lib/budget-headline';
 import type { IconName } from '@/lib/icon-names';
+import { isPaidOff } from '@/lib/item-status';
 import { addMoney, compareMoney, formatPeso, percentOf, subtractMoney } from '@/lib/money';
 import { BUDGET_ROUTES, ROUTES } from '@/lib/routes';
 import { toSlug } from '@/lib/slug';
@@ -13,7 +12,7 @@ export type HomeBudgetRow = {
   icon: IconName;
   href: string;
   text: string;
-  percent: number | null;
+  percent: number;
   isOver: boolean;
 };
 
@@ -30,45 +29,54 @@ const getOrder = ({ name }: BudgetUsage): number => {
   return position === -1 ? BUDGET_ORDER.length : position;
 };
 
-const sumDebtsLeft = (budgets: BudgetUsage[]): string =>
-  addMoney(
-    ...budgets
-      .flatMap(({ categories }) => categories)
-      .filter(({ kind }) => kind === 'debt')
-      .map(({ remaining }: CategoryUsage) => remaining ?? '0'),
-  );
-
 const getText = ({ list, left, isOver }: BudgetUsage): string => {
   if (isOver) return `${formatPeso(subtractMoney('0', left))} over budget`;
   if (list !== 'additions') return `${formatPeso(left)} left`;
   return isMoreThanZero(left) ? `${formatPeso(left)} to save` : 'Saved';
 };
 
-const toRow = (budget: BudgetUsage, debtsLeft: string): HomeBudgetRow => {
-  const { id, name, icon, list, allocated, used, left, isOver } = budget;
-  const base = { id, name, icon, isOver, href: BUDGET_HREFS.get(toSlug(name)) ?? ROUTES.home };
+// Same totals and words as the Debts page lead, so Home and Debts never disagree.
+const toDebtsStatus = (budget: BudgetUsage): Pick<HomeBudgetRow, 'text' | 'percent'> => {
+  const open = budget.categories.filter((item) => item.kind === 'debt' && !isPaidOff(item));
+  const lead = getDebtLead(
+    budget,
+    {
+      left: addMoney(...open.map(({ remaining }) => remaining ?? '0')),
+      paid: addMoney(...open.map(({ progress }) => progress)),
+      total: addMoney(...open.map(({ totalAmount }) => totalAmount ?? '0')),
+    },
+    budget.name,
+  );
+  return { text: lead.headerText, percent: lead.percent ?? 0 };
+};
 
-  if (toSlug(name) === DEBTS_SLUG && isMoreThanZero(debtsLeft) && !isOver) {
-    return { ...base, text: `${formatPeso(debtsLeft)} left to pay`, percent: null };
-  }
+const toStatus = (budget: BudgetUsage): Pick<HomeBudgetRow, 'text' | 'percent'> => {
+  const { list, allocated, used, left, isOver, name } = budget;
+  if (isOver) return { text: getText(budget), percent: 100 };
+  if (toSlug(name) === DEBTS_SLUG) return toDebtsStatus(budget);
+  return { text: getText(budget), percent: percentOf(list === 'additions' ? used : left, allocated) };
+};
 
+const toRow = (budget: BudgetUsage): HomeBudgetRow => {
+  const { id, name, icon, isOver } = budget;
   return {
-    ...base,
-    text: getText(budget),
-    percent: isOver ? 100 : percentOf(list === 'additions' ? used : left, allocated),
+    id,
+    name,
+    icon,
+    isOver,
+    href: BUDGET_HREFS.get(toSlug(name)) ?? ROUTES.home,
+    ...toStatus(budget),
   };
 };
 
-const isShown = (budget: BudgetUsage, debtsLeft: string): boolean =>
+// Debts is always listed, even at ₱0 with no debts, so all five budgets stay in view.
+const isShown = (budget: BudgetUsage): boolean =>
+  toSlug(budget.name) === DEBTS_SLUG ||
   isMoreThanZero(budget.allocated) ||
-  budget.logCount > 0 ||
-  (toSlug(budget.name) === DEBTS_SLUG && isMoreThanZero(debtsLeft));
+  budget.logCount > 0;
 
-export const listBudgetRows = (budgets: BudgetUsage[]): HomeBudgetRow[] => {
-  const debtsLeft = sumDebtsLeft(budgets);
-
-  return budgets
-    .filter((budget) => isShown(budget, debtsLeft))
+export const listBudgetRows = (budgets: BudgetUsage[]): HomeBudgetRow[] =>
+  budgets
+    .filter(isShown)
     .toSorted((a, b) => getOrder(a) - getOrder(b))
-    .map((budget) => toRow(budget, debtsLeft));
-};
+    .map(toRow);

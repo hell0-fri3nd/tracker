@@ -14,13 +14,19 @@ import {
   type BudgetKey,
   listBudgets,
 } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
-import { dayOfMonthOf } from '@/lib/dates';
+import { dayOfMonthOf, formatDay } from '@/lib/dates';
 import { divideTakeHome } from '@/lib/divide-take-home';
 import { AppError } from '@/lib/errors';
 import { createId } from '@/lib/id';
 import type { AllocationRow, DeductionRow, IncomeRow } from '@/lib/ledger';
 import { addMoney, compareMoney, subtractMoney } from '@/lib/money';
-import { canShareDate, getPaydayAfter, getPaydayOnOrBefore } from '@/lib/paydays';
+import {
+  canShareDate,
+  getPaydayAfter,
+  getPaydayOnOrBefore,
+  getScheduledDate,
+  getScheduleWindow,
+} from '@/lib/paydays';
 import { requireUser } from '@/lib/session';
 import { getToday } from '@/lib/today';
 import { db } from '@/prisma/db';
@@ -254,7 +260,12 @@ const makeNext = async (
   deductions: Mandatory[],
   budgets: Budget[],
 ): Promise<PaydayRow | null> => {
-  const next = from.dayOfMonth === null ? null : getPaydayAfter(from.receivedOn, [from.dayOfMonth]);
+  const scheduled =
+    from.dayOfMonth === null ? null : getScheduledDate(from.receivedOn, [from.dayOfMonth]);
+  const next =
+    from.dayOfMonth === null || scheduled === null
+      ? null
+      : getPaydayAfter(scheduled, [from.dayOfMonth]);
   if (!next) return null;
   const made = { ...from, receivedOn: next.date };
   const audit = await openAudit();
@@ -351,6 +362,7 @@ export const incomeService = {
       listWallets(),
     ]);
     const walletNames = new Map(wallets.map(({ id, name }) => [id, name]));
+    const walletIcons = new Map(wallets.map(({ id, icon }) => [id, icon]));
 
     return rows.incomes
       .map((income): Payday => {
@@ -366,11 +378,14 @@ export const incomeService = {
           day: income.dayOfMonth,
           walletId: income.walletId,
           walletName: walletNames.get(income.walletId) ?? 'Wallet',
+          walletIcon: walletIcons.get(income.walletId) ?? 'wallet',
           deductions,
           takeHome,
           shares,
           unassigned: subtractMoney(takeHome, addMoney(...shares.map(({ amount }) => amount))),
-          isDefault: income.schedule === 'monthly',
+          // The salary of a payday; a monthly income such as a rice allowance repeats
+          // too, but it is extra money with its own name, not the salary
+          isDefault: income.kind === 'sahod',
           isUpcoming: isUpcoming(income),
         };
       })
@@ -559,7 +574,7 @@ export const incomeService = {
     }
   },
 
-  create: async ({ deductions, isMonthly, ...input }: CreateIncome): Promise<void> => {
+  create: async ({ deductions, isMonthly, isAlsoToday, ...input }: CreateIncome): Promise<void> => {
     const userId = await requireUser();
     await assertWallet(input.walletId);
     const budgets = await listBudgets();
@@ -573,10 +588,21 @@ export const incomeService = {
       dayOfMonth: isMonthly ? dayOfMonthOf(input.receivedOn) : null,
     };
     const description = isMonthly ? 'Added a monthly income' : 'Added an income';
+    const today = getToday();
+    // This month's is already in hand: it is made today as well, once, and the
+    // monthly one starts on its own first date
+    const todayIncome =
+      isMonthly && isAlsoToday && input.receivedOn > today
+        ? { ...income, kind: 'one_time' as const, receivedOn: today, dayOfMonth: null }
+        : null;
     try {
       await db.transaction(async (tx) => {
         const id = await insertPayday(tx, userId, income, deductions, budgets);
         await recordPayday(audit, tx, id, income, deductions, description);
+        if (todayIncome) {
+          const todayId = await insertPayday(tx, userId, todayIncome, deductions, budgets);
+          await recordPayday(audit, tx, todayId, todayIncome, deductions, 'Added an income');
+        }
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -585,7 +611,14 @@ export const incomeService = {
     }
   },
 
-  update: async ({ id, day, amount, walletId, deductions }: UpdateIncome): Promise<void> => {
+  update: async ({
+    id,
+    day,
+    receivedOn,
+    amount,
+    walletId,
+    deductions,
+  }: UpdateIncome): Promise<void> => {
     const userId = await requireUser();
     const [{ incomes, taxes, shares }, budgets] = await Promise.all([
       loadRows(userId),
@@ -603,23 +636,51 @@ export const incomeService = {
       saved.length === 0 || isSamePlan(saved, getShares(oldTakeHome, budgets));
 
     const next = day === null ? null : getPaydayAfter(getToday(), [day]);
+    const isDateTyped = receivedOn !== null && receivedOn !== current.receivedOn;
+    const isDayChanged =
+      day !== null && current.dayOfMonth !== null && day !== current.dayOfMonth;
     const income: PaydayRow = {
       ...current,
       amount,
       walletId,
       dayOfMonth: current.dayOfMonth === null ? null : (day ?? current.dayOfMonth),
-      receivedOn: isUpcoming(current) && next ? next.date : current.receivedOn,
+      receivedOn: isDateTyped
+        ? receivedOn
+        : isUpcoming(current) && next
+          ? next.date
+          : current.receivedOn,
     };
+    // A salary or monthly income may come a few days early or late, but it stays the
+    // same payday: its date must stay nearer its own scheduled date than any other.
+    // When its monthly day changes too, the typed date is simply this one's date.
+    if (isDateTyped && current.dayOfMonth !== null && !isDayChanged) {
+      const days = [current.dayOfMonth];
+      const scheduled = getScheduledDate(current.receivedOn, days);
+      if (scheduled !== null && getScheduledDate(receivedOn, days) !== scheduled) {
+        const { first, last } = getScheduleWindow(scheduled, days);
+        const message = `Choose a date from ${formatDay(first)} to ${formatDay(last)}`;
+        throw new AppError(message, { receivedOn: message });
+      }
+    }
+    // The other copies of this same payday, such as the upcoming Jan 30 of a Dec 30
+    // salary, move with it: they are never "another payday on that day".
+    const isSameSeries = (row: PaydayRow): boolean =>
+      row.kind === current.kind &&
+      row.name === current.name &&
+      row.dayOfMonth === current.dayOfMonth;
     const isTaken = incomes.some(
       (row) =>
         row.id !== id &&
+        !isSameSeries(row) &&
+        // Only two salaries cannot share a day: a rice allowance or side job may
+        // come on a payday. Two incomes of one name on one date are stopped by
+        // uq_incomes_user_id_name_received_on.
+        row.kind === 'sahod' &&
+        income.kind === 'sahod' &&
         row.dayOfMonth !== null &&
         income.dayOfMonth !== null &&
         (row.receivedOn === income.receivedOn ||
-          (row.kind === 'sahod' &&
-            income.kind === 'sahod' &&
-            row.dayOfMonth === income.dayOfMonth &&
-            isUpcoming(row))),
+          (row.dayOfMonth === income.dayOfMonth && isUpcoming(row))),
     );
     if (isTaken) throw new AppError(PAYDAY_TAKEN_MESSAGE, { day: PAYDAY_TAKEN_MESSAGE });
     const isSharingDate = listDefaults(incomes).some(
@@ -633,16 +694,20 @@ export const incomeService = {
     );
     if (isSharingDate) throw new AppError(SAME_DATE_MESSAGE, { day: SAME_DATE_MESSAGE });
 
-    const pastIds = incomes
-      .filter(
-        (row) =>
-          row.id !== id &&
-          row.kind === current.kind &&
-          row.name === current.name &&
-          row.dayOfMonth === current.dayOfMonth &&
-          current.dayOfMonth !== income.dayOfMonth,
-      )
-      .map((row) => row.id);
+    const siblings = incomes.filter(
+      (row) => row.id !== id && isSameSeries(row) && current.dayOfMonth !== income.dayOfMonth,
+    );
+    const pastIds = siblings.filter((row) => !isUpcoming(row)).map((row) => row.id);
+    // A changed day applies from the next payday: copies not yet received move to
+    // the new day, in order, so none keeps its old date.
+    const moved = siblings
+      .filter(isUpcoming)
+      .toSorted((a, b) => a.receivedOn.localeCompare(b.receivedOn))
+      .reduce<{ id: string; receivedOn: string }[]>((list, row) => {
+        const from = list.at(-1)?.receivedOn ?? (isUpcoming(income) ? income.receivedOn : getToday());
+        const date = income.dayOfMonth === null ? null : getPaydayAfter(from, [income.dayOfMonth]);
+        return date ? [...list, { id: row.id, receivedOn: date.date }] : list;
+      }, []);
 
     const audit = await openAudit();
     try {
@@ -680,6 +745,12 @@ export const incomeService = {
           await tx.orm.finances.Income.where({ userId })
             .where((row) => row.id.in(pastIds))
             .updateAll({ dayOfMonth: income.dayOfMonth });
+        }
+        for (const row of moved) {
+          await tx.orm.finances.Income.where({ userId, id: row.id }).updateFirst({
+            dayOfMonth: income.dayOfMonth,
+            receivedOn: row.receivedOn,
+          });
         }
         await tx.orm.finances.Tax.where({ userId, incomeId: id }).deleteAll();
         for (const { name, amount: taxAmount } of keepPositive(deductions)) {

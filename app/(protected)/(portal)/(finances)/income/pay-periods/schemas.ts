@@ -13,6 +13,7 @@ export type CategoryUsage = Category & {
   remaining: string | null;
   missing: string;
   extra: string;
+  left: string;
   logCount: number;
 };
 

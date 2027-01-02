@@ -1,9 +1,9 @@
 import 'server-only';
 
-import type { CreateExpenseItem, ExpenseItem, UpdateExpenseItem } from './schemas';
+import type { CreateExpenseItem, ExpenseItem, ItemWallet, UpdateExpenseItem } from './schemas';
 import { expenseService, type Runner } from './service';
 
-export type { CreateExpenseItem, ExpenseItem, UpdateExpenseItem } from './schemas';
+export type { CreateExpenseItem, ExpenseItem, ItemWallet, UpdateExpenseItem } from './schemas';
 
 export const listExpenseItems = async (incomeId: string): Promise<ExpenseItem[]> =>
   expenseService.list(incomeId);
@@ -31,3 +31,5 @@ export const copyExpenseItems = async (
   toIncomeId: string,
   tx?: Runner,
 ): Promise<void> => expenseService.copy(fromIncomeId, toIncomeId, tx);
+
+export const listExpenseWallets = async (): Promise<ItemWallet[]> => expenseService.listWallets();

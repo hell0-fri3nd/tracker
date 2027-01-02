@@ -4,7 +4,6 @@ import { useId, useState } from 'react';
 
 import CustomChoiceChips from '@/components/custom/custom-choice-chips';
 import CustomIcon from '@/components/custom/custom-icon';
-import CustomMoneyField from '@/components/custom/custom-money-field';
 import CustomMoreDetails from '@/components/custom/custom-more-details';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import CustomTextField from '@/components/custom/custom-text-field';
@@ -27,7 +26,6 @@ export type WalletDraft = {
   id: string;
   name: string;
   icon: WalletIcon;
-  openingBalance: string;
   note: string;
 };
 
@@ -89,15 +87,6 @@ const CustomWalletForm = ({ initial, onSaved }: CustomWalletFormProps) => {
         error={errors.icon}
         onChange={handleKind}
       />
-      {isNew ? (
-        <CustomMoneyField
-          id={`${id}-balance`}
-          label="Current balance"
-          value={draft.openingBalance}
-          error={errors.openingBalance}
-          onChange={(openingBalance) => change({ openingBalance })}
-        />
-      ) : null}
       <CustomMoreDetails label="Note" preview={draft.note} hasError={Boolean(errors.note)}>
         <CustomTextField
           id={`${id}-note`}

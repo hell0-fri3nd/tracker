@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 
 import CustomAmountInput from '@/components/custom/custom-amount-input';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
-import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { Button } from '@/components/ui/button';
 import { compareMoney, formatPeso, moneySchema, subtractMoney, padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
@@ -25,13 +24,12 @@ type PayItem = {
 
 export type CustomPayFormProps = {
   item: PayItem;
-  wallets: (PickerWallet & { balance: string })[];
-  walletId: string;
+  wallet: { name: string; balance: string } | null;
   today: string;
   onDone: () => void;
 };
 
-const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayFormProps) => {
+const CustomPayForm = ({ item, wallet, today, onDone }: CustomPayFormProps) => {
   const id = useId();
   const { draft, change, errors, isPending, handleSubmit } = useDraftForm({
     initial: {
@@ -41,7 +39,6 @@ const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayForm
       name: item.name,
       description: '',
       datedOn: today,
-      walletId,
     },
     schema: createExpenseSchema,
     action: createExpense,
@@ -52,8 +49,7 @@ const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayForm
   });
   const typed = moneySchema.safeParse(draft.amount);
   const amount = typed.success ? typed.data : '0.00';
-  const wallet = wallets.find((row) => row.id === draft.walletId);
-  const walletAfter = subtractMoney(wallet?.balance ?? '0', amount);
+  const walletAfter = wallet === null ? null : subtractMoney(wallet.balance, amount);
   const due = compareMoney(item.missing, '0') > 0 ? item.missing : (item.remaining ?? '0.00');
   const suggestions = [...new Set([due, item.remaining ?? due])].filter(
     (value) => compareMoney(value, '0') > 0,
@@ -83,14 +79,6 @@ const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayForm
           </Button>
         ))}
       </div>
-      <CustomWalletPicker
-        id={`${id}-wallet`}
-        legend="Paid from"
-        value={draft.walletId}
-        error={errors.walletId}
-        wallets={wallets}
-        onChange={(nextWalletId) => change({ walletId: nextWalletId })}
-      />
       <dl aria-live="polite" className="flex flex-col text-base">
         {item.remaining === null ? null : (
           <div className="flex justify-between gap-4 border-b py-3">
@@ -104,14 +92,16 @@ const CustomPayForm = ({ item, wallets, walletId, today, onDone }: CustomPayForm
             </dd>
           </div>
         )}
-        <div className="flex justify-between gap-4 border-b py-3">
-          <dt>Left in {wallet?.name ?? 'your wallet'}</dt>
-          <dd
-            className={cn('tabular-nums', compareMoney(walletAfter, '0') < 0 && 'text-warning')}
-          >
-            {formatPeso(walletAfter)}
-          </dd>
-        </div>
+        {wallet === null || walletAfter === null ? null : (
+          <div className="flex justify-between gap-4 border-b py-3">
+            <dt>Left in {wallet.name}</dt>
+            <dd
+              className={cn('tabular-nums', compareMoney(walletAfter, '0') < 0 && 'text-warning')}
+            >
+              {formatPeso(walletAfter)}
+            </dd>
+          </div>
+        )}
       </dl>
       <CustomSubmitButton label={`Pay ${item.name}`} isPending={isPending} />
     </form>

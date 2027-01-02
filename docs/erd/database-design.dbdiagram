@@ -84,6 +84,18 @@
         "schemaName": "ai_assistant",
         "x": 2100,
         "y": 1300
+      },
+      {
+        "name": "allocations",
+        "schemaName": "finances",
+        "x": 0,
+        "y": 2438
+      },
+      {
+        "name": "budget_wallets",
+        "schemaName": "finances",
+        "x": 0,
+        "y": 2744
       }
     ],
     "tableGroupCollapseStates": [],
@@ -282,6 +294,186 @@
         "secondTableName": "transactions",
         "secondSchemaName": "finances",
         "secondRelation": "0..*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "income_id"
+        ],
+        "firstTableName": "allocations",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "incomes",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "offering_wallet_id"
+        ],
+        "firstTableName": "preferences",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "savings_wallet_id"
+        ],
+        "firstTableName": "preferences",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "expenses_wallet_id"
+        ],
+        "firstTableName": "preferences",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wants_wallet_id"
+        ],
+        "firstTableName": "preferences",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "debts_wallet_id"
+        ],
+        "firstTableName": "preferences",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "budget_wallets",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "offering",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "savings",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "expenses",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "wants",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "wallet_id"
+        ],
+        "firstTableName": "debts",
+        "firstSchemaName": "finances",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "wallets",
+        "secondSchemaName": "finances",
+        "secondRelation": "1",
         "checkPoints": []
       }
     ],

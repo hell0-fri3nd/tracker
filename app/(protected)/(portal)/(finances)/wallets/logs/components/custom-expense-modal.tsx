@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { toast } from 'sonner';
@@ -10,42 +9,46 @@ import { formatPeso } from '@/lib/money';
 import { useOnBack } from '@/lib/use-on-back';
 import { useAddExpenseStore } from '@/stores/add-expense-store';
 
-import { createExpense } from '../actions';
+import { addExpense } from '../actions';
 import { createExpenseDraft, type ExpenseDraft, type ExpenseOptions } from '../lib/expense-options';
 import CustomExpenseForm from './custom-expense-form';
 
 type CustomExpenseModalProps = {
   options: ExpenseOptions;
-  newCategory: ReactNode;
 };
 
-const CustomExpenseModal = ({ options, newCategory }: CustomExpenseModalProps) => {
+const CustomExpenseModal = ({ options }: CustomExpenseModalProps) => {
   const router = useRouter();
   const isOpen = useAddExpenseStore((state) => state.isOpen);
   const target = useAddExpenseStore((state) => state.target);
+  const openCount = useAddExpenseStore((state) => state.openCount);
   const close = useAddExpenseStore((state) => state.close);
 
   useOnBack(close);
 
+  // Reads the store, not the render's isOpen: a save resolves after an await,
+  // and by then the value captured at render time can be stale.
   const handleClose = () => {
-    if (!isOpen) return;
+    if (!useAddExpenseStore.getState().isOpen) return;
     close();
+    // The opener pushed one history entry so the phone Back button closes the
+    // dialog; step off it now that the dialog is closed.
     router.back();
   };
 
   const handleSaved = ({ name, amount }: ExpenseDraft) => {
-    toast.success(`${name}, ${formatPeso(amount)} saved`);
     handleClose();
+    toast.success(`${name}, ${formatPeso(amount)} saved`);
   };
 
   return (
     <CustomDialog open={isOpen} onOpenChange={handleClose} title="Add expense" isFullScreenOnPhone>
       <CustomExpenseForm
+        key={openCount}
         initial={createExpenseDraft(options, target)}
         options={options}
-        action={createExpense}
+        action={addExpense}
         submitLabel="Save expense"
-        newCategory={newCategory}
         hasUsualItems
         onSaved={handleSaved}
       />

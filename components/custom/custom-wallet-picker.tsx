@@ -1,13 +1,13 @@
 'use client';
 
-import { Check } from 'lucide-react';
-
 import type { WalletIconName } from '@/lib/icon-names';
 import { compareMoney, formatPeso } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import CustomIcon from './custom-icon';
+import CustomPickedMark from './custom-picked-mark';
 import { getErrorId } from './field-ids';
+import { PICKED_CLASSES } from './picked-classes';
 
 export type PickerWallet = { id: string; name: string; icon?: WalletIconName; balance?: string };
 
@@ -20,6 +20,8 @@ type CustomWalletPickerProps = {
   onChange: (walletId: string) => void;
 };
 
+// The pick shows as the corner check the other choice cards use, not a radio circle,
+// so the name keeps the tile's width and breaks only between words (consistency).
 const CustomWalletPicker = ({
   id,
   legend,
@@ -39,7 +41,10 @@ const CustomWalletPicker = ({
       {wallets.map((wallet) => (
         <label
           key={wallet.id}
-          className="group/tile flex min-h-14 min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-xl border border-input px-3 py-2 text-base font-medium transition-colors hover:bg-muted active:bg-muted has-checked:border-foreground has-checked:font-semibold has-checked:ring-1 has-checked:ring-foreground has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none"
+          className={cn(
+            'group/pick relative flex min-h-14 min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-xl border border-input px-3 py-2 text-base font-medium transition-colors hover:bg-muted active:bg-muted has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none',
+            PICKED_CLASSES,
+          )}
         >
           <input
             type="radio"
@@ -52,7 +57,7 @@ const CustomWalletPicker = ({
           />
           <CustomIcon name={wallet.icon ?? 'wallet'} size={24} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="line-clamp-2 leading-tight wrap-anywhere">{wallet.name}</span>
+            <span className="line-clamp-2 leading-tight wrap-break-word">{wallet.name}</span>
             {wallet.balance === undefined ? null : (
               <span
                 className={cn(
@@ -64,12 +69,7 @@ const CustomWalletPicker = ({
               </span>
             )}
           </span>
-          <span
-            aria-hidden="true"
-            className="flex size-5 shrink-0 items-center justify-center rounded-full border border-input text-transparent group-has-checked/tile:border-primary group-has-checked/tile:bg-primary group-has-checked/tile:text-primary-foreground"
-          >
-            <Check className="size-3.5" />
-          </span>
+          <CustomPickedMark />
         </label>
       ))}
     </div>

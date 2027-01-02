@@ -2,13 +2,12 @@ import { create } from 'zustand';
 
 import type { WalletIconName } from '@/lib/icon-names';
 
-export const ONBOARDING_STEPS = ['wallets', 'sahod', 'budget-wallets', 'budgets'] as const;
+export const ONBOARDING_STEPS = ['wallets', 'sahod', 'budgets'] as const;
 
 export type SetupWalletDraft = {
   key: string;
   name: string;
   icon: WalletIconName;
-  openingBalance: string;
   isSavings: boolean;
   isPicked: boolean;
   isOwn: boolean;
@@ -37,6 +36,7 @@ type OnboardingDraft = {
   hasSecond: boolean;
   splitMode: SetupSplitMode;
   budgets: SetupBudgetDraft[];
+  /** The wallet each budget's money is kept in, by budget id. A missing one follows the salary's wallet. */
   budgetWallets: Record<string, string>;
 };
 
@@ -51,7 +51,6 @@ const createWallet = (name: string, icon: SetupWalletDraft['icon']): SetupWallet
   key: name.toLowerCase(),
   name,
   icon,
-  openingBalance: '0',
   isSavings: false,
   isPicked: false,
   isOwn: false,

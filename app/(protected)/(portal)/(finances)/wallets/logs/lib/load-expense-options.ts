@@ -24,7 +24,7 @@ const listPastExpenses = (logs: LogEntry[]): PastExpense[] => {
       return [...names.values()].slice(0, NAMES_PER_TARGET).map(([latest]) => latest);
     })
     .toSorted((a, b) => b.datedOn.localeCompare(a.datedOn))
-    .map(({ budgetId, categoryId, name, walletId }) => ({ budgetId, categoryId, name, walletId }));
+    .map(({ budgetId, categoryId, name }) => ({ budgetId, categoryId, name }));
 };
 
 export const loadExpenseOptions = async (): Promise<ExpenseOptions> => {
@@ -45,12 +45,17 @@ export const loadExpenseOptions = async (): Promise<ExpenseOptions> => {
       allocated,
       left,
     })),
-    categories: categories.map(({ id, budgetId, name, icon }) => ({ id, budgetId, name, icon })),
-    wallets: wallets.map(({ id, name, balance }) => ({ id, name, balance })),
+    categories: categories.map(({ id, budgetId, walletId, name, icon }) => ({
+      id,
+      budgetId,
+      walletId,
+      name,
+      icon,
+    })),
+    wallets: wallets.map(({ id, name, icon, balance }) => ({ id, name, icon, balance })),
     usualItems,
     pastExpenses: listPastExpenses(logs),
     cutoff: cutoff.incomeId === '' ? null : { start: cutoff.start, end: cutoff.end },
-    walletId: logs.find(({ kind }) => kind === 'expense')?.walletId ?? wallets[0]?.id ?? '',
     today: getToday(),
   };
 };

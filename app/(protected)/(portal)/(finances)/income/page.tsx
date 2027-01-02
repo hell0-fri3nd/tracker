@@ -40,7 +40,7 @@ const IncomePage = async () => {
 
   const current = paydays.find(({ id, isUpcoming }) => id === cutoff.incomeId && !isUpcoming);
   const groups = groupPaydays(paydays, current ? cutoff.start : today);
-  const next = groups.comingUp.find(({ day }) => day !== null);
+  const next = groups.comingUp.find(({ isDefault }) => isDefault);
   const onDays = setups.filter(({ isOn }) => isOn).map(({ day }) => day);
   const unassigned = listUnassigned(paydays);
   const isAllOff = onDays.length === 0;

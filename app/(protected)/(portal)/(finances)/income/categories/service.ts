@@ -3,44 +3,50 @@ import 'server-only';
 import { openAudit, recordDenied } from '@/app/(protected)/(portal)/(finances)/audit/interface';
 import {
   createDebtItem,
+  deleteDebtsData,
   findDebtItem,
   listDebtItems,
-  deleteDebtsData,
+  listDebtWallets,
   removeDebtItem,
   updateDebtItem,
 } from '@/app/(protected)/(portal)/(finances)/debts/interface';
 import {
   createExpenseItem,
+  deleteExpensesData,
   findExpenseItem,
   listExpenseItems,
-  deleteExpensesData,
+  listExpenseWallets,
   removeExpenseItem,
   updateExpenseItem,
 } from '@/app/(protected)/(portal)/(finances)/expenses/interface';
 import {
   createOfferingItem,
+  deleteOfferingData,
   findOfferingItem,
   listOfferingItems,
-  deleteOfferingData,
+  listOfferingWallets,
   removeOfferingItem,
   updateOfferingItem,
 } from '@/app/(protected)/(portal)/(finances)/offering/interface';
 import {
   createSavingItem,
+  deleteSavingsData,
   findSavingItem,
   listSavingItems,
-  deleteSavingsData,
+  listSavingWallets,
   removeSavingItem,
   updateSavingItem,
 } from '@/app/(protected)/(portal)/(finances)/savings/interface';
 import {
   createWantItem,
+  deleteWantsData,
   findWantItem,
   listWantItems,
-  deleteWantsData,
+  listWantWallets,
   removeWantItem,
   updateWantItem,
 } from '@/app/(protected)/(portal)/(finances)/wants/interface';
+import { listWallets } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import { listBudgets } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 import { AppError } from '@/lib/errors';
 import { db } from '@/prisma/db';
@@ -49,9 +55,17 @@ import { incomeService, type Writer } from '../incomes/service';
 import { type BudgetKey, type BudgetKeys, readBudgetKeys } from '../lib/budget-key';
 import { isUniqueViolation } from '../lib/is-unique-violation';
 import { KIND_ICONS } from './lib/category-draft';
-import type { Category, CategoryKind, CreateCategory, UpdateCategory } from './schemas';
+import {
+  type Category,
+  type CategoryKind,
+  type CreateCategory,
+  createCategorySchema,
+  type MoveCategoryWallet,
+  type NamedCategory,
+  type UpdateCategory,
+} from './schemas';
 
-type Fields = Pick<Category, 'name' | 'amount' | 'totalAmount' | 'isEveryPayday'>;
+type Fields = Pick<Category, 'walletId' | 'name' | 'amount' | 'totalAmount' | 'isEveryPayday'>;
 
 const KINDS: Record<BudgetKey, CategoryKind[]> = {
   offering: ['regular'],
@@ -71,11 +85,12 @@ const KIND_MESSAGES: Record<BudgetKey, string> = {
 
 const toCategory = (
   budgetId: BudgetKey,
-  { id, name, amount, totalAmount, isEveryPayday }: Fields & { id: string },
+  { id, walletId, name, amount, totalAmount, isEveryPayday }: Fields & { id: string },
   kind: CategoryKind,
 ): Category => ({
   id,
   budgetId,
+  walletId,
   name,
   amount,
   totalAmount,
@@ -87,7 +102,7 @@ const toCategory = (
 const findCurrentIncomeId = async (): Promise<string | null> => {
   const paydays = await incomeService.listPaydays();
   const started = paydays
-    .filter(({ day, isUpcoming }) => day !== null && !isUpcoming)
+    .filter(({ isDefault, isUpcoming }) => isDefault && !isUpcoming)
     .toSorted((a, b) => a.receivedOn.localeCompare(b.receivedOn));
   return started.at(-1)?.id ?? null;
 };
@@ -159,6 +174,23 @@ const listAll = async (): Promise<Category[]> => {
   ];
 };
 
+const WALLET_MESSAGE = 'Choose a wallet';
+
+const assertOwnWallet = async (walletId: string): Promise<void> => {
+  const wallets = await listWallets();
+  if (wallets.some(({ id }) => id === walletId)) return;
+  throw new AppError(WALLET_MESSAGE, { walletId: WALLET_MESSAGE });
+};
+
+const pickDefaultWallet = async (budgetId: string): Promise<string> => {
+  const [categories, wallets] = await Promise.all([listAll(), listWallets()]);
+  const ownIds = new Set(wallets.map(({ id }) => id));
+  const sibling = categories.find((row) => row.budgetId === budgetId && ownIds.has(row.walletId));
+  const walletId = sibling?.walletId ?? wallets[0]?.id;
+  if (!walletId) throw new AppError('Add a wallet first, then add a category.');
+  return walletId;
+};
+
 const assertNameFree = async (input: CreateCategory, id?: string): Promise<void> => {
   const categories = await listAll();
   const isTaken = categories.some(
@@ -174,9 +206,9 @@ const assertNameFree = async (input: CreateCategory, id?: string): Promise<void>
   throw new AppError(message, { name: message });
 };
 
-const explainTaken = async (name: string, save: () => Promise<unknown>): Promise<void> => {
+const explainTaken = async <T>(name: string, save: () => Promise<T>): Promise<T> => {
   try {
-    await save();
+    return await save();
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     const message = `This budget already has a category named ${name}`;
@@ -190,7 +222,13 @@ const createIn = async (
   input: CreateCategory,
   writer?: Writer,
 ) => {
-  const base = { incomeId, name: input.name, description: null, amount: input.amount };
+  const base = {
+    incomeId,
+    walletId: input.walletId,
+    name: input.name,
+    description: null,
+    amount: input.amount,
+  };
   const repeat = { isEveryPayday: input.isEveryPayday };
   if (key === 'offering') return createOfferingItem({ ...base, ...repeat }, writer);
   if (key === 'savings') {
@@ -229,19 +267,66 @@ const removeIn = async (key: BudgetKey, id: string): Promise<void> => {
   return removeDebtItem(id);
 };
 
+const createWith = async (input: CreateCategory, writer?: Writer): Promise<string> => {
+  const key = await resolveKey(input.budgetId, input.kind);
+  if (key === 'debts' && input.totalAmount === null) {
+    const message = 'Enter the whole amount owed';
+    throw new AppError(message, { totalAmount: message });
+  }
+  await Promise.all([assertNameFree(input), assertOwnWallet(input.walletId)]);
+  const incomeId = await requireIncomeId();
+  const item = await explainTaken(input.name, () => createIn(key, incomeId, input, writer));
+  return item.id;
+};
+
+export type StarterCategory = Pick<CreateCategory, 'budgetId' | 'walletId' | 'name'> & {
+  amount: string;
+};
+
 export const categoryService = {
   list: listAll,
 
-  create: async (input: CreateCategory): Promise<void> => {
-    const key = await resolveKey(input.budgetId, input.kind);
-    if (key === 'debts' && input.totalAmount === null) {
-      const message = 'Enter the whole amount owed';
-      throw new AppError(message, { totalAmount: message });
-    }
-    await assertNameFree(input);
-    const incomeId = await requireIncomeId();
-    await explainTaken(input.name, () => createIn(key, incomeId, input));
+  /** A plain category that repeats every payday, as setup makes one for each budget. */
+  toStarter: ({ budgetId, walletId, name, amount }: StarterCategory): CreateCategory =>
+    createCategorySchema.parse({
+      budgetId,
+      walletId,
+      name,
+      amount,
+      icon: KIND_ICONS.regular,
+      kind: 'regular',
+      totalAmount: '',
+      isEveryPayday: true,
+    }),
+
+  listItemWallets: async (): Promise<Map<string, string>> => {
+    const lists = await Promise.all([
+      listOfferingWallets(),
+      listSavingWallets(),
+      listExpenseWallets(),
+      listWantWallets(),
+      listDebtWallets(),
+    ]);
+    return new Map(lists.flat().map(({ id, walletId }) => [id, walletId]));
   },
+
+  create: async (input: CreateCategory): Promise<void> => {
+    await createWith(input);
+  },
+
+  createNamed: async (named: NamedCategory, writer: Writer): Promise<string> =>
+    createWith(
+      createCategorySchema.parse({
+        ...named,
+        walletId: await pickDefaultWallet(named.budgetId),
+        icon: KIND_ICONS.regular,
+        kind: 'regular',
+        amount: '',
+        totalAmount: '',
+        isEveryPayday: true,
+      }),
+      writer,
+    ),
 
   update: async (input: UpdateCategory): Promise<void> => {
     const [key, current] = await Promise.all([
@@ -256,9 +341,15 @@ export const categoryService = {
       const message = 'A category stays in its budget. Add a new one in the other budget.';
       throw new AppError(message, { budgetId: message });
     }
-    await assertNameFree(input, input.id);
+    await Promise.all([assertNameFree(input, input.id), assertOwnWallet(input.walletId)]);
 
-    const base = { id: input.id, name: input.name, description: null, amount: input.amount };
+    const base = {
+      id: input.id,
+      walletId: input.walletId,
+      name: input.name,
+      description: null,
+      amount: input.amount,
+    };
     const repeat = { ...base, isEveryPayday: input.isEveryPayday };
     await explainTaken(input.name, () => {
       if (key === 'offering') return updateOfferingItem(repeat);
@@ -268,6 +359,29 @@ export const categoryService = {
       }
       if (key === 'wants') return updateWantItem({ ...repeat, totalAmount: input.totalAmount });
       return updateDebtItem({ ...base, totalAmount: input.totalAmount ?? '' });
+    });
+  },
+
+  /** Moves a category to another wallet, keeping everything else as it is. */
+  moveWallet: async ({ id, walletId }: MoveCategoryWallet): Promise<void> => {
+    const [categories, keys] = await Promise.all([listAll(), listBudgetKeys()]);
+    const current = categories.find((category) => category.id === id);
+    const budgetId = current ? keys.idOf(current.budgetId) : null;
+    if (!current || !budgetId) {
+      await recordDenied({ targetType: null, targetId: id });
+      throw new AppError('This category no longer exists. Refresh the page.');
+    }
+    if (current.walletId === walletId) return;
+    await categoryService.update({
+      id,
+      budgetId,
+      walletId,
+      name: current.name,
+      icon: current.icon,
+      kind: current.kind,
+      amount: current.amount,
+      totalAmount: current.totalAmount,
+      isEveryPayday: current.isEveryPayday,
     });
   },
 

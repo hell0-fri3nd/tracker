@@ -50,7 +50,6 @@ const CustomWalletsStep = ({ serverErrors, onComplete, children }: CustomWallets
       key: createId(),
       name,
       icon,
-      openingBalance: '0',
       isSavings: false,
       isPicked: true,
       isOwn: true,

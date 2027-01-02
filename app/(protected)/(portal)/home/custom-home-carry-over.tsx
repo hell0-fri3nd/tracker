@@ -9,14 +9,13 @@ import { getToday } from '@/lib/today';
 
 import { CARRY_OVER_COOKIE } from './carry-over-state';
 import CustomCarryOverDismiss from './custom-carry-over-dismiss';
-import { loadHomeLayout, loadLastCutoff, loadLogs, loadWallets } from './home-data';
+import { loadHomeLayout, loadLastCutoff, loadLogs } from './home-data';
 
 const WEEK_DAYS = 7;
 
 const CustomHomeCarryOver = async () => {
-  const [last, wallets, cookieStore, logs, homeLayout] = await Promise.all([
+  const [last, cookieStore, logs, homeLayout] = await Promise.all([
     loadLastCutoff(),
-    loadWallets(),
     cookies(),
     loadLogs(),
     loadHomeLayout(),
@@ -33,11 +32,6 @@ const CustomHomeCarryOver = async () => {
   const isDismissed = cookieStore.get(CARRY_OVER_COOKIE)?.value === last.incomeId;
   if (isDismissed || (!hasLeft && last.overspent.length === 0)) return null;
 
-  const spending = wallets
-    .filter(({ isSavings }) => !isSavings)
-    .toSorted((a, b) => compareMoney(b.balance, a.balance))[0];
-  const savings = wallets.find(({ isSavings }) => isSavings);
-
   return (
     <CustomCarryOverDismiss incomeId={last.incomeId} canDismiss={!hasLeft}>
       {hasLeft ? (
@@ -45,16 +39,11 @@ const CustomHomeCarryOver = async () => {
           <p className="text-base tabular-nums">
             {formatPeso(last.left)} left from your last pay period
           </p>
-          {wallets.length > 1 ? (
-            <CustomLeftoverButton
-              isPrimary={!(isWeekShown && isWeekEmpty)}
-              incomeId={last.incomeId}
-              left={last.left}
-              wallets={wallets}
-              fromWalletId={spending?.id ?? wallets[0]?.id ?? ''}
-              toWalletId={savings?.id ?? ''}
-            />
-          ) : null}
+          <CustomLeftoverButton
+            isPrimary={!(isWeekShown && isWeekEmpty)}
+            incomeId={last.incomeId}
+            left={last.left}
+          />
         </div>
       ) : null}
       {last.overspent.map(({ name, amount }) => (

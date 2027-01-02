@@ -1067,6 +1067,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "walletId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1101,6 +1108,22 @@
                   "model": "User",
                   "namespace": "neon_auth"
                 }
+              },
+              "wallet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "walletId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Wallet",
+                  "namespace": "finances"
+                }
               }
             },
             "storage": {
@@ -1131,6 +1154,9 @@
                 },
                 "userId": {
                   "column": "user_id"
+                },
+                "walletId": {
+                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -1221,6 +1247,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "walletId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1255,6 +1288,22 @@
                   "model": "User",
                   "namespace": "neon_auth"
                 }
+              },
+              "wallet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "walletId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Wallet",
+                  "namespace": "finances"
+                }
               }
             },
             "storage": {
@@ -1288,6 +1337,9 @@
                 },
                 "userId": {
                   "column": "user_id"
+                },
+                "walletId": {
+                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -1584,6 +1636,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "walletId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1618,6 +1677,22 @@
                   "model": "User",
                   "namespace": "neon_auth"
                 }
+              },
+              "wallet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "walletId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Wallet",
+                  "namespace": "finances"
+                }
               }
             },
             "storage": {
@@ -1648,6 +1723,9 @@
                 },
                 "userId": {
                   "column": "user_id"
+                },
+                "walletId": {
+                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -1919,6 +1997,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "walletId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1953,6 +2038,22 @@
                   "model": "User",
                   "namespace": "neon_auth"
                 }
+              },
+              "wallet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "walletId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Wallet",
+                  "namespace": "finances"
+                }
               }
             },
             "storage": {
@@ -1986,6 +2087,9 @@
                 },
                 "userId": {
                   "column": "user_id"
+                },
+                "walletId": {
+                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -2220,13 +2324,6 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
-              },
-              "walletId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
               }
             },
             "relations": {
@@ -2244,22 +2341,6 @@
                 "to": {
                   "model": "User",
                   "namespace": "neon_auth"
-                }
-              },
-              "wallet": {
-                "cardinality": "N:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "walletId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Wallet",
-                  "namespace": "finances"
                 }
               }
             },
@@ -2297,9 +2378,6 @@
                 },
                 "userId": {
                   "column": "user_id"
-                },
-                "walletId": {
-                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -2384,21 +2462,6 @@
               }
             },
             "relations": {
-              "transactions": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "walletId"
-                  ]
-                },
-                "to": {
-                  "model": "Transaction",
-                  "namespace": "finances"
-                }
-              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -2535,6 +2598,13 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "walletId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -2569,6 +2639,22 @@
                   "model": "User",
                   "namespace": "neon_auth"
                 }
+              },
+              "wallet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "walletId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Wallet",
+                  "namespace": "finances"
+                }
               }
             },
             "storage": {
@@ -2602,6 +2688,9 @@
                 },
                 "userId": {
                   "column": "user_id"
+                },
+                "walletId": {
+                  "column": "wallet_id"
                 }
               },
               "namespaceId": "finances",
@@ -3537,6 +3626,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "wallet_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -3581,6 +3675,27 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ix_debts_wallet_id"
+                  },
+                  "name": "fk_debts_wallets",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "wallet_id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "debts"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wallets"
+                  }
                 }
               ],
               "indexes": [
@@ -3596,6 +3711,13 @@
                     "user_id"
                   ],
                   "name": "ix_debts_user_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "wallet_id"
+                  ],
+                  "name": "ix_debts_wallet_id",
                   "unique": false
                 }
               ],
@@ -3690,6 +3812,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "wallet_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -3737,6 +3864,27 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ix_expenses_wallet_id"
+                  },
+                  "name": "fk_expenses_wallets",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "wallet_id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "expenses"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wallets"
+                  }
                 }
               ],
               "indexes": [
@@ -3745,6 +3893,13 @@
                     "user_id"
                   ],
                   "name": "ix_expenses_user_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "wallet_id"
+                  ],
+                  "name": "ix_expenses_wallet_id",
                   "unique": false
                 }
               ],
@@ -4036,6 +4191,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "wallet_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -4083,6 +4243,27 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ix_offering_wallet_id"
+                  },
+                  "name": "fk_offering_wallets",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "wallet_id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "offering"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wallets"
+                  }
                 }
               ],
               "indexes": [
@@ -4091,6 +4272,13 @@
                     "user_id"
                   ],
                   "name": "ix_offering_user_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "wallet_id"
+                  ],
+                  "name": "ix_offering_wallet_id",
                   "unique": false
                 }
               ],
@@ -4380,6 +4568,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "wallet_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -4427,6 +4620,27 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ix_savings_wallet_id"
+                  },
+                  "name": "fk_savings_wallets",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "wallet_id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "savings"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wallets"
+                  }
                 }
               ],
               "indexes": [
@@ -4435,6 +4649,13 @@
                     "user_id"
                   ],
                   "name": "ix_savings_user_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "wallet_id"
+                  ],
+                  "name": "ix_savings_wallet_id",
                   "unique": false
                 }
               ],
@@ -4706,11 +4927,6 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
-                },
-                "wallet_id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -4734,27 +4950,6 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
-                },
-                {
-                  "index": {
-                    "name": "ix_transactions_wallet_id"
-                  },
-                  "name": "fk_transactions_wallets",
-                  "onDelete": "restrict",
-                  "source": {
-                    "columns": [
-                      "wallet_id"
-                    ],
-                    "namespaceId": "finances",
-                    "tableName": "transactions"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "finances",
-                    "tableName": "wallets"
-                  }
                 }
               ],
               "indexes": [
@@ -4772,13 +4967,6 @@
                     "created_at"
                   ],
                   "name": "ix_transactions_user_id_created_at",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "wallet_id"
-                  ],
-                  "name": "ix_transactions_wallet_id",
                   "unique": false
                 }
               ],
@@ -4993,6 +5181,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "wallet_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -5040,6 +5233,27 @@
                     "namespaceId": "neon_auth",
                     "tableName": "user"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ix_wants_wallet_id"
+                  },
+                  "name": "fk_wants_wallets",
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "wallet_id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wants"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "finances",
+                    "tableName": "wallets"
+                  }
                 }
               ],
               "indexes": [
@@ -5048,6 +5262,13 @@
                     "user_id"
                   ],
                   "name": "ix_wants_user_id",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "wallet_id"
+                  ],
+                  "name": "ix_wants_wallet_id",
                   "unique": false
                 }
               ],
@@ -5141,7 +5362,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "85ea163b2f510bb780f04b25974f3231647b4b61a4cc216cb7ad505eb21f987b"
+    "storageHash": "55dc68313a4ac95a447f6e754b42baf452548b415ebcee1333c627380da9ef9e"
   },
   "execution": {
     "executionHash": "ceccc1c1b6d13c3f91f208a80033e792ce313bd569e86a151caba93c3c9fd0a3",

@@ -35,7 +35,7 @@ type CustomAllocateFormProps = {
 const CustomAllocateForm = ({ payday, budgets, onDone }: CustomAllocateFormProps) => {
   const id = useId();
   const [typedPercents, setTypedPercents] = useState<Record<string, string>>({});
-  const name = payday.day === null ? payday.name : `${formatDay(payday.receivedOn)} salary`;
+  const name = payday.isDefault ? `${formatDay(payday.receivedOn)} salary` : payday.name;
   const { draft, change, errors, isPending, handleSubmit } = useDraftForm({
     initial: {
       incomeId: payday.id,

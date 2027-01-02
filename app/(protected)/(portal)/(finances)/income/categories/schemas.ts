@@ -13,6 +13,7 @@ export type CategoryKind = z.infer<typeof categoryKindSchema>;
 export const categorySchema = z.object({
   id: z.uuid(),
   budgetId: budgetKeySchema,
+  walletId: z.uuid(),
   name: nameSchema,
   icon: iconNameSchema,
   kind: categoryKindSchema,
@@ -25,6 +26,7 @@ export type Category = z.infer<typeof categorySchema>;
 
 const inputSchema = z.object({
   budgetId: z.string().min(1, 'Choose a budget').max(40),
+  walletId: z.uuid('Choose a wallet'),
   name: nameSchema,
   icon: iconNameSchema,
   kind: categoryKindSchema,
@@ -36,9 +38,8 @@ const inputSchema = z.object({
 type CategoryInput = z.infer<typeof inputSchema>;
 
 const checkTotal = <T extends CategoryInput>(input: T, ctx: z.RefinementCtx): T => {
-  if ((input.kind === 'regular' || input.kind === 'bill') && input.amount === null) {
-    const message = input.kind === 'bill' ? 'Enter the bill amount' : 'Enter the amount each payday';
-    ctx.addIssue({ code: 'custom', path: ['amount'], message });
+  if (input.kind === 'bill' && input.amount === null) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Enter the bill amount' });
     return z.NEVER;
   }
   if (input.kind === 'regular' || input.kind === 'bill') return { ...input, totalAmount: null };
@@ -53,8 +54,17 @@ export const createCategorySchema = inputSchema.transform(checkTotal);
 
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 
+export type NamedCategory = Pick<CreateCategory, 'budgetId' | 'name'>;
+
 export const updateCategorySchema = inputSchema
   .extend({ id: z.uuid() })
   .transform(checkTotal);
 
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
+
+export const moveCategoryWalletSchema = z.object({
+  id: z.uuid(),
+  walletId: z.uuid('Choose a wallet'),
+});
+
+export type MoveCategoryWallet = z.infer<typeof moveCategoryWalletSchema>;

@@ -11,7 +11,7 @@ import { formatLongDay } from '@/lib/dates';
 import { formatPeso } from '@/lib/money';
 import { useRunAction } from '@/lib/use-run-action';
 
-import { createExpense, removeLog, updateExpense } from '../actions';
+import { createExpense, editExpense, removeLog } from '../actions';
 import { type ExpenseOptions, toExpenseDraft } from '../lib/expense-options';
 import type { LogEntry } from '../schemas';
 import CustomExpenseForm from './custom-expense-form';
@@ -28,7 +28,7 @@ const CustomLogEditor = ({ log, options, isOpen, onClose, onSaved }: CustomLogEd
   const { isPending, run } = useRunAction();
   const [isConfirming, setIsConfirming] = useState(false);
   const isTransfer = log.kind === 'transfer';
-  const deleteLabel = isTransfer ? 'Delete transfer' : 'Delete transaction';
+  const deleteLabel = isTransfer ? 'Delete move' : 'Delete transaction';
 
   const handleUndo = () => {
     run(createExpense, toExpenseDraft(log), () =>
@@ -38,7 +38,7 @@ const CustomLogEditor = ({ log, options, isOpen, onClose, onSaved }: CustomLogEd
 
   const handleDelete = () => {
     run(removeLog, { id: log.id }, () => {
-      toast.info(isTransfer ? 'Transfer deleted' : 'Transaction deleted', {
+      toast.info(isTransfer ? 'Move deleted' : 'Transaction deleted', {
         description: `${log.name}, ${formatPeso(log.amount)}`,
         action: isTransfer ? undefined : { label: 'Undo', onClick: handleUndo },
       });
@@ -58,14 +58,14 @@ const CustomLogEditor = ({ log, options, isOpen, onClose, onSaved }: CustomLogEd
           <div className="flex flex-col gap-2">
             <p className="text-total font-medium tabular-nums wrap-anywhere md:text-display">{formatPeso(log.amount)}</p>
             <p className="text-base text-muted-foreground">
-              Transferred from {log.walletName} to {log.toWalletName} on {formatLongDay(log.datedOn)}.
+              Moved on {formatLongDay(log.datedOn)}.
             </p>
           </div>
         ) : (
           <CustomExpenseForm
             initial={toExpenseDraft(log)}
             options={options}
-            action={updateExpense}
+            action={editExpense}
             submitLabel="Save transaction"
             onSaved={({ name, datedOn }) => {
               toast.success('Transaction saved', { description: name });
@@ -88,7 +88,7 @@ const CustomLogEditor = ({ log, options, isOpen, onClose, onSaved }: CustomLogEd
         open={isConfirming}
         onOpenChange={setIsConfirming}
         title={`Delete ${log.name}?`}
-        description={`${formatPeso(log.amount)} goes back from ${log.toWalletName} to ${log.walletName}.`}
+        description={`${formatPeso(log.amount)} goes back to where it came from.`}
         confirmLabel={deleteLabel}
         onConfirm={handleDelete}
       />

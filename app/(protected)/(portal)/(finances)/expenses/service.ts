@@ -10,7 +10,7 @@ import { AppError } from '@/lib/errors';
 import { requireUser } from '@/lib/session';
 import { db } from '@/prisma/db';
 
-import type { CreateExpenseItem, ExpenseItem, UpdateExpenseItem } from './schemas';
+import type { CreateExpenseItem, ExpenseItem, ItemWallet, UpdateExpenseItem } from './schemas';
 
 export type Runner = Pick<typeof db, 'orm'>;
 
@@ -22,6 +22,7 @@ const pick = (runner: Runner) =>
   expenses(runner).select(
     'id',
     'incomeId',
+    'walletId',
     'name',
     'description',
     'amount',
@@ -32,6 +33,7 @@ const pick = (runner: Runner) =>
 const toItem = (row: {
   id: string;
   incomeId: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
@@ -40,6 +42,7 @@ const toItem = (row: {
 }): ExpenseItem => ({
   id: row.id,
   incomeId: row.incomeId,
+  walletId: row.walletId,
   name: row.name,
   description: row.description,
   amount: row.amount,
@@ -48,6 +51,11 @@ const toItem = (row: {
 });
 
 export const expenseService = {
+  listWallets: async (): Promise<ItemWallet[]> => {
+    const userId = await requireUser();
+    return expenses(db).where({ userId }).select('id', 'walletId').all();
+  },
+
   list: async (incomeId: string): Promise<ExpenseItem[]> => {
     const userId = await requireUser();
     const rows = await pick(db)
@@ -148,8 +156,9 @@ export const expenseService = {
     const taken = new Set(existing.map(({ name }) => name.toLowerCase()));
     const copies = rows
       .filter(({ name, isEveryPayday }) => isEveryPayday && !taken.has(name.toLowerCase()))
-      .map(({ name, description, amount, isBill }) => ({
+      .map(({ name, walletId, description, amount, isBill }) => ({
         incomeId: toIncomeId,
+        walletId,
         name,
         description,
         amount,

@@ -1,21 +1,12 @@
 import { useState } from 'react';
 
-import { z } from 'zod';
-
 import type { Action } from '@/lib/action-result';
 import { padAmount } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
 import { useAddExpenseStore } from '@/stores/add-expense-store';
 
-import { createExpenseSchema, type UsualItem } from '../schemas';
-import {
-  chooseWallet,
-  createNamedDraftSchema,
-  type ExpenseDraft,
-  type ExpenseOptions,
-  fillName,
-  getAutoName,
-} from './expense-options';
+import { addExpenseSchema, editExpenseSchema, type UsualItem } from '../schemas';
+import { type ExpenseDraft, type ExpenseOptions, findCategoryByName } from './expense-options';
 
 type UseExpenseFormOptions = {
   initial: ExpenseDraft;
@@ -26,11 +17,11 @@ type UseExpenseFormOptions = {
 
 export type ExpenseForm = Omit<ReturnType<typeof useDraftForm<ExpenseDraft>>, 'change'> & {
   change: (changes: Partial<Pick<ExpenseDraft, 'amount' | 'datedOn' | 'description'>>) => void;
-  pickTarget: (budgetId: string, categoryId: string) => void;
+  pickBudget: (budgetId: string) => void;
+  typeCategory: (categoryName: string) => void;
   pickUsual: (item: UsualItem) => void;
   pickName: (name: string) => void;
   typeName: (name: string) => void;
-  pickWallet: (walletId: string) => void;
 };
 
 export const useExpenseForm = ({
@@ -40,41 +31,43 @@ export const useExpenseForm = ({
   onSaved,
 }: UseExpenseFormOptions): ExpenseForm => {
   const isNew = initial.id === '';
-  const namedDraftSchema = createNamedDraftSchema(options);
   const setStoredBudget = useAddExpenseStore((state) => state.setBudgetId);
-  const [pickedName, setPickedName] = useState(
-    initial.name === getAutoName(options, initial) ? initial.name : '',
-  );
-  const [isWalletPicked, setIsWalletPicked] = useState(!isNew);
+  const [pickedName, setPickedName] = useState('');
   const { draft, change, ...form } = useDraftForm({
     initial,
-    schema: namedDraftSchema.pipe(z.any().pipe(createExpenseSchema)),
-    action: async (input) => action(namedDraftSchema.parse(input)),
-    onSaved: (saved) => onSaved(fillName(options, saved)),
+    schema: isNew ? addExpenseSchema : editExpenseSchema,
+    action,
+    onSaved,
   });
 
-  const pickTarget = (budgetId: string, categoryId: string) => {
+  const pickBudget = (budgetId: string) => {
+    if (budgetId === draft.budgetId) return;
     if (isNew) setStoredBudget(budgetId);
     change({
       budgetId,
-      categoryId,
+      categoryId: '',
+      categoryName: '',
       name: draft.name === pickedName ? '' : draft.name,
-      walletId: isWalletPicked
-        ? draft.walletId
-        : chooseWallet(options, { budgetId, categoryId }),
     });
+  };
+
+  const typeCategory = (categoryName: string) => {
+    const categoryId = findCategoryByName(options, draft.budgetId, categoryName)?.id ?? '';
+    change({ categoryName, categoryId });
   };
 
   const pickUsual = (item: UsualItem) => {
     const budgetId = item.budgetId ?? draft.budgetId;
+    const category = options.categories.find(({ id }) => id === item.categoryId);
+    const categoryId = category?.id ?? '';
     setStoredBudget(budgetId);
     setPickedName(item.name);
     change({
       amount: padAmount(item.amount),
       name: item.name,
       budgetId,
-      categoryId: item.categoryId ?? '',
-      walletId: isWalletPicked ? draft.walletId : item.walletId,
+      categoryId,
+      categoryName: category?.name ?? '',
     });
   };
 
@@ -88,10 +81,5 @@ export const useExpenseForm = ({
     change({ name });
   };
 
-  const pickWallet = (walletId: string) => {
-    setIsWalletPicked(true);
-    change({ walletId });
-  };
-
-  return { ...form, draft, change, pickTarget, pickUsual, pickName, typeName, pickWallet };
+  return { ...form, draft, change, pickBudget, typeCategory, pickUsual, pickName, typeName };
 };

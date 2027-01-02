@@ -1,29 +1,17 @@
-import { compareMoney } from '@/lib/money';
-
 import CustomWalletMap from '../balances/components/custom-wallet-map';
 import CustomWalletsLead from '../balances/components/custom-wallets-lead';
 import CustomHistoryPanel from '../logs/components/custom-history-panel';
 import type { LogFilters } from '../logs/schemas';
 import type { WalletHolding } from '../schemas';
-import CustomMoveMoney from './custom-move-money';
 import CustomWalletButton from './custom-wallet-button';
 
 type CustomWalletsViewProps = {
   wallets: WalletHolding[];
   filters: LogFilters & { month: string };
-  today: string;
 };
 
-const getMostSaved = (wallets: WalletHolding[], fromId: string): string => {
-  const others = wallets.filter(({ id }) => id !== fromId);
-  const [most] = others.toSorted((a, b) => compareMoney(b.saved, a.saved));
-  return most?.id ?? '';
-};
-
-const CustomWalletsView = ({ wallets, filters, today }: CustomWalletsViewProps) => {
+const CustomWalletsView = ({ wallets, filters }: CustomWalletsViewProps) => {
   const picked = wallets.find(({ id }) => id === filters.wallet) ?? null;
-  const fromWalletId = wallets[0]?.id ?? '';
-  const canTransfer = wallets.length > 1;
 
   return (
     <div className="@container/page">
@@ -32,15 +20,7 @@ const CustomWalletsView = ({ wallets, filters, today }: CustomWalletsViewProps) 
           <CustomWalletsLead wallets={wallets} />
           <CustomWalletMap wallets={wallets} pickedId={picked?.id ?? null} />
           <div className="flex shrink-0 flex-col gap-2 pt-1 sm:flex-row sm:*:flex-1 @4xl/page:*:flex-none">
-            {canTransfer ? (
-              <CustomMoveMoney
-                wallets={wallets}
-                fromWalletId={fromWalletId}
-                toWalletId={getMostSaved(wallets, fromWalletId)}
-                today={today}
-              />
-            ) : null}
-            <CustomWalletButton isPrimary={!canTransfer} />
+            <CustomWalletButton isPrimary />
           </div>
         </div>
         <CustomHistoryPanel

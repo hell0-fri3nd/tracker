@@ -12,7 +12,7 @@ import { addDays, listDates } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import type { AdditionRow, DeductionRow, Ledger } from '@/lib/ledger';
 import { addMoney, compareMoney, divideMoney, formatPeso, subtractMoney } from '@/lib/money';
-import { getPaydayAfter } from '@/lib/paydays';
+import { getPaydayAfter, getScheduledDate } from '@/lib/paydays';
 import { getToday } from '@/lib/today';
 
 import type { UpdateCategory } from '../categories/schemas';
@@ -61,7 +61,7 @@ const listCutoffs = ({ incomes }: Ledger): Cutoff[] => {
   return sahods.map(({ id, receivedOn }, index) => {
     const nextPayday =
       sahods[index + 1]?.receivedOn ??
-      getPaydayAfter(receivedOn, days)?.date ??
+      getPaydayAfter(getScheduledDate(receivedOn, days) ?? receivedOn, days)?.date ??
       addDays(receivedOn, DEFAULT_CUTOFF_DAYS);
     return { incomeId: id, start: receivedOn, end: addDays(nextPayday, -1), nextPayday };
   });
@@ -102,6 +102,7 @@ const buildSummary = async (ledger: Ledger, cutoff: Cutoff): Promise<CutoffSumma
       remaining,
       missing: remaining !== null && isMore(missing, remaining) ? remaining : missing,
       extra: isMore(target, '0') ? atLeastZero(subtractMoney(used, target)) : '0.00',
+      left: isGoal ? progress : subtractMoney(target, used),
       logCount: deductions.length + additions.length,
     };
   };

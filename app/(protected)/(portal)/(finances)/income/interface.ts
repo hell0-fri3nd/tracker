@@ -2,8 +2,14 @@ import 'server-only';
 
 import type { Budget } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
 
-import type { Category, CreateCategory, UpdateCategory } from './categories/schemas';
-import { categoryService } from './categories/service';
+import type {
+  Category,
+  CreateCategory,
+  MoveCategoryWallet,
+  NamedCategory,
+  UpdateCategory,
+} from './categories/schemas';
+import { categoryService, type StarterCategory } from './categories/service';
 import type {
   CreatePayday,
   Payday,
@@ -21,9 +27,21 @@ import {
 import type { CutoffSummary, DailyPlan, LastCutoff } from './pay-periods/schemas';
 import { cutoffService } from './pay-periods/service';
 
-export { createCategorySchema, updateCategorySchema } from './categories/schemas';
+export {
+  createCategorySchema,
+  moveCategoryWalletSchema,
+  updateCategorySchema,
+} from './categories/schemas';
 
-export type { Category, CategoryKind, CreateCategory, UpdateCategory } from './categories/schemas';
+export type {
+  Category,
+  CategoryKind,
+  CreateCategory,
+  NamedCategory,
+  UpdateCategory,
+} from './categories/schemas';
+
+export type { StarterCategory } from './categories/service';
 
 export type { PaydayLedger, Writer as IncomeWriter } from './incomes/service';
 
@@ -99,8 +117,17 @@ export const deleteIncomeData = async (client: Writer): Promise<void> =>
 
 export const listCategories = async (): Promise<Category[]> => categoryService.list();
 
+export const listItemWallets = async (): Promise<Map<string, string>> =>
+  categoryService.listItemWallets();
+
 export const createCategory = async (input: CreateCategory): Promise<void> =>
   categoryService.create(input);
+
+export const createNamedCategory = async (input: NamedCategory, client: Writer): Promise<string> =>
+  categoryService.createNamed(input, client);
+
+export const toStarterCategory = (starter: StarterCategory): CreateCategory =>
+  categoryService.toStarter(starter);
 
 export const replaceCategories = async (
   inputs: CreateCategory[],
@@ -109,3 +136,6 @@ export const replaceCategories = async (
 
 export const updateCategory = async (input: UpdateCategory): Promise<void> =>
   categoryService.update(input);
+
+export const moveCategoryWallet = async (input: MoveCategoryWallet): Promise<void> =>
+  categoryService.moveWallet(input);

@@ -11,6 +11,7 @@ import CustomDeductionsField from '@/components/custom/custom-deductions-field';
 import CustomDialogActions from '@/components/custom/custom-dialog-actions';
 import CustomMoreDetails from '@/components/custom/custom-more-details';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
+import CustomSwitchField from '@/components/custom/custom-switch-field';
 import CustomTextField from '@/components/custom/custom-text-field';
 import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import CustomWalletTiles from '@/components/custom/custom-wallet-tiles';
@@ -61,14 +62,16 @@ const CustomAddIncomeForm = ({
       walletId,
       receivedOn: today,
       isMonthly: false,
+      isAlsoToday: false,
       deductions: NO_DEDUCTIONS,
     },
     schema: createIncomeSchema,
     action: createIncome,
-    onSaved: ({ name, amount, receivedOn, isMonthly }) => {
+    onSaved: ({ name, amount, receivedOn, isMonthly, isAlsoToday }) => {
+      const isToday = isMonthly && isAlsoToday && receivedOn > today;
       toast.success(`${name}, ${formatPeso(amount)} added`, {
         description: isMonthly
-          ? `${toMonthlyWords(receivedOn)}, split into your budgets.`
+          ? `${isToday ? `Today, then every month on the ${formatOrdinal(dayOfMonthOf(receivedOn))}` : toMonthlyWords(receivedOn)}, split into your budgets.`
           : 'Split into your budgets.',
       });
       onDone();
@@ -76,6 +79,10 @@ const CustomAddIncomeForm = ({
   });
 
   const deducted = sumDeductions(draft.deductions);
+  // Offered only when the first monthly date is still ahead: the money may already be
+  // in hand for this month. Off by default so nothing is counted twice.
+  const canAddToday =
+    draft.isMonthly && /^\d{4}-\d{2}-\d{2}$/.test(draft.receivedOn) && draft.receivedOn > today;
   const hasDeductionError = Object.keys(errors).some((path) => path.startsWith('deductions'));
 
   return (
@@ -129,6 +136,15 @@ const CustomAddIncomeForm = ({
         error={errors.receivedOn}
         onChange={(receivedOn) => change({ receivedOn })}
       />
+      {canAddToday ? (
+        <CustomSwitchField
+          id={`${id}-today`}
+          label="Also add it today"
+          hint="If you already got this month's. It is split into your budgets now."
+          value={draft.isAlsoToday}
+          onChange={(isAlsoToday) => change({ isAlsoToday })}
+        />
+      ) : null}
       <CustomMoreDetails
         label="Add deductions"
         preview={compareMoney(deducted, '0') > 0 ? `−${formatPeso(deducted)}` : undefined}

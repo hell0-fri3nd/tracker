@@ -6,6 +6,7 @@ import type { Category, CategoryKind } from '../schemas';
 export type CategoryDraft = {
   id: string;
   budgetId: string;
+  walletId: string;
   name: string;
   icon: Category['icon'];
   kind: CategoryKind;
@@ -23,10 +24,12 @@ export const KIND_ICONS = {
 
 export const createCategoryDraft = (
   budgetId: string,
+  walletId: string,
   kind: CategoryKind = 'regular',
 ): CategoryDraft => ({
   id: '',
   budgetId,
+  walletId,
   name: '',
   icon: KIND_ICONS[kind],
   kind,
@@ -38,6 +41,7 @@ export const createCategoryDraft = (
 export const toCategoryDraft = (category: Category): CategoryDraft => ({
   id: category.id,
   budgetId: category.budgetId,
+  walletId: category.walletId,
   name: category.name,
   icon: category.icon,
   kind: category.kind,
@@ -76,6 +80,16 @@ export const hasRepeatChoice = (kind: CategoryKind): boolean =>
   kind === 'regular' || kind === 'bill';
 
 export type BudgetShare = { name: string; allocated: string };
+
+export const pickItemWallet = (
+  categories: Pick<Category, 'budgetId' | 'walletId'>[],
+  wallets: { id: string }[],
+  budgetId: string,
+): string => {
+  const ownIds = new Set(wallets.map(({ id }) => id));
+  const sibling = categories.find((row) => row.budgetId === budgetId && ownIds.has(row.walletId));
+  return sibling?.walletId ?? wallets[0]?.id ?? '';
+};
 
 export const SET_AMOUNT_HINT = 'This amount is part of the budget, not extra money.';
 

@@ -18,9 +18,9 @@ import { getToday } from '@/lib/today';
 import {
   type AskResult,
   askSchema,
-  readyDebtSchema,
-  readyGoalSchema,
-  saveExpenseSchema,
+  readyExpenseSchema,
+  saveDebtSchema,
+  saveGoalSchema,
 } from './schemas';
 import { chatService } from './service';
 
@@ -44,21 +44,21 @@ export const askKallen = async (formData: FormData): Promise<AskResult> => {
 
 type CategoryInput = z.input<typeof createCategorySchema>;
 
-const expenseSchema = saveExpenseSchema
-  .transform(({ name, amount, budget, walletId }): z.input<typeof createExpenseSchema> => ({
+const expenseSchema = readyExpenseSchema
+  .transform(({ name, amount, budget }): z.input<typeof createExpenseSchema> => ({
     amount,
     budgetId: budget ?? '',
     categoryId: null,
     name,
     description: null,
     datedOn: getToday(),
-    walletId,
   }))
   .pipe(createExpenseSchema);
 
-const goalSchema = readyGoalSchema
-  .transform(({ name, amount, budget }): CategoryInput => ({
+const goalSchema = saveGoalSchema
+  .transform(({ name, amount, budget, walletId }): CategoryInput => ({
     budgetId: budget ?? '',
+    walletId,
     name,
     icon: 'target',
     kind: 'goal',
@@ -68,9 +68,10 @@ const goalSchema = readyGoalSchema
   }))
   .pipe(createCategorySchema);
 
-const debtSchema = readyDebtSchema
-  .transform(({ name, amount }): CategoryInput => ({
+const debtSchema = saveDebtSchema
+  .transform(({ name, amount, walletId }): CategoryInput => ({
     budgetId: 'debts',
+    walletId,
     name,
     icon: 'hand-coins',
     kind: 'debt',

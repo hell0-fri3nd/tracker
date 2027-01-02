@@ -12,8 +12,9 @@ import {
 import { cn } from '@/lib/utils';
 
 import { getBudgetAfter } from '../lib/budget-after';
-import type { ExpenseDraft, ExpenseOptions } from '../lib/expense-options';
+import { type ExpenseDraft, type ExpenseOptions, findItemWallet } from '../lib/expense-options';
 import CustomBelowZero from './custom-below-zero';
+import CustomExpenseWallet from './custom-expense-wallet';
 
 type CustomExpenseSummaryProps = {
   draft: ExpenseDraft;
@@ -26,27 +27,40 @@ const readAmount = (value: string): string => {
   return typed.success ? typed.data : '0.00';
 };
 
-const getWalletAfter = (balance: string, draft: ExpenseDraft, initial: ExpenseDraft): string => {
-  const isSameWallet = initial.id !== '' && initial.walletId === draft.walletId;
-  const before = isSameWallet ? addMoney(balance, readAmount(initial.amount)) : balance;
-  return subtractMoney(before, readAmount(draft.amount));
-};
-
 const CustomExpenseSummary = ({ draft, initial, options }: CustomExpenseSummaryProps) => {
-  const wallet = options.wallets.find(({ id }) => id === draft.walletId);
+  const wallet = findItemWallet(options, draft.categoryId);
+  const isSameWallet =
+    initial.id !== '' && findItemWallet(options, initial.categoryId)?.id === wallet?.id;
+  const typedAmount = readAmount(draft.amount);
+  // The wallet warning is about this expense, so it shows only while an amount
+  // is entered; a wallet that is already negative is not this form's news.
+  const walletBalance = wallet?.balance ?? '0';
+  const before = isSameWallet
+    ? addMoney(walletBalance, readAmount(initial.amount))
+    : walletBalance;
+  const isAmountTyped = compareMoney(typedAmount, '0') > 0;
+  // Stays mounted so its live region announces the warning when it appears.
   const belowZero = (
     <CustomBelowZero
       walletName={wallet?.name}
-      after={wallet ? getWalletAfter(wallet.balance, draft, initial) : '0'}
+      before={before}
+      after={isAmountTyped ? subtractMoney(before, typedAmount) : '0'}
     />
   );
   const after = getBudgetAfter(options, draft, initial);
-  const source = wallet ? (
-    <p className="text-sm text-muted-foreground">From {wallet.name}</p>
-  ) : null;
+  const category = options.categories.find(({ id }) => id === draft.categoryId);
+  const source =
+    wallet && category ? (
+      <CustomExpenseWallet
+        categoryId={category.id}
+        categoryName={category.name}
+        wallet={wallet}
+        wallets={options.wallets}
+      />
+    ) : null;
   if (!after) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         {source}
         {belowZero}
       </div>
@@ -59,7 +73,7 @@ const CustomExpenseSummary = ({ draft, initial, options }: CustomExpenseSummaryP
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <div className="flex items-center justify-between gap-x-4">
         <p className="min-w-0 text-base wrap-anywhere">
           {name}:{' '}
           <span className={cn('font-medium tabular-nums', isOver && 'text-warning')}>

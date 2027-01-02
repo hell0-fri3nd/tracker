@@ -1,6 +1,7 @@
 export type OfferingItem = {
   id: string;
   incomeId: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
@@ -9,6 +10,7 @@ export type OfferingItem = {
 
 export type CreateOfferingItem = {
   incomeId: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
@@ -17,8 +19,11 @@ export type CreateOfferingItem = {
 
 export type UpdateOfferingItem = {
   id: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
   isEveryPayday: boolean;
 };
+
+export type ItemWallet = { id: string; walletId: string };

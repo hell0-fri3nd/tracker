@@ -24,7 +24,13 @@ import {
 } from '@/stores/onboarding-store';
 
 import CustomSetupBudgetShare from './custom-setup-budget-share';
-import { getSetupTakeHome, isDefaultSplit, toSetupPlan } from './setup-budgets';
+import {
+  getSetupTakeHome,
+  hasSetupItem,
+  isDefaultSplit,
+  pickSetupWallet,
+  toSetupPlan,
+} from './setup-budgets';
 
 const MAIN_BUDGET_ID = 'expenses';
 
@@ -44,7 +50,13 @@ const CustomBudgetsStep = ({ serverErrors, onComplete, children }: CustomBudgets
   const splitMode = useOnboardingStore((state) => state.splitMode);
   const incomes = useOnboardingStore((state) => state.incomes);
   const hasSecond = useOnboardingStore((state) => state.hasSecond);
+  const setupWallets = useOnboardingStore((state) => state.wallets);
+  const budgetWallets = useOnboardingStore((state) => state.budgetWallets);
   const updateDraft = useOnboardingStore((state) => state.updateDraft);
+  const walletOptions = setupWallets
+    .filter(({ isPicked }) => isPicked)
+    .map(({ key, name, icon }) => ({ value: key, label: name || 'My own', icon }));
+  const walletKeys = walletOptions.map(({ value }) => value);
   const { errors, handleSubmit } = useStepForm({
     schema: setupPlanSchema,
     value: toSetupPlan(budgets, splitMode, incomes.first),
@@ -87,7 +99,7 @@ const CustomBudgetsStep = ({ serverErrors, onComplete, children }: CustomBudgets
             </p>
           ) : null}
         </div>
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {totals.rows.map((row, position) => (
             <CustomSetupBudgetShare
               key={row.id}
@@ -97,6 +109,20 @@ const CustomBudgetsStep = ({ serverErrors, onComplete, children }: CustomBudgets
                 percent: errors[`budgets.${position}.percent`],
                 amount: errors[`budgets.${position}.amount`],
               }}
+              wallet={
+                hasSetupItem(row)
+                  ? {
+                      value: pickSetupWallet(
+                        budgetWallets[row.id],
+                        walletKeys,
+                        incomes.first.walletId,
+                      ),
+                      options: walletOptions,
+                      onChange: (walletId) =>
+                        updateDraft({ budgetWallets: { ...budgetWallets, [row.id]: walletId } }),
+                    }
+                  : undefined
+              }
               onChange={(changes) => {
                 const next = changeSplitRow(
                   budgets,

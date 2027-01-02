@@ -1,0 +1,1459 @@
+[
+  {
+    "id": "column.finances.debts.wallet_id",
+    "label": "Add column \"wallet_id\" to \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "debts",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"debts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"debts\" ADD COLUMN \"wallet_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "debts",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"debts\""
+        }
+      },
+      {
+        "description": "verify column \"wallet_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "debts",
+          "wallet_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-debts-wallet_id",
+    "label": "Data transform: backfill-debts-wallet_id",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-debts-wallet_id has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"debts\" WHERE \"debts\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-debts-wallet_id",
+        "sql": "UPDATE finances.debts i SET wallet_id = (SELECT x.wallet_id FROM finances.transactions x WHERE x.budget = 'debts' AND x.budget_id = i.id AND x.wallet_id IS NOT NULL ORDER BY x.created_at DESC LIMIT 1) WHERE i.wallet_id IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-debts-wallet_id resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"debts\" WHERE \"debts\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "debts",
+            "column": "wallet_id",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.debts.wallet_id",
+    "label": "Set NOT NULL on \"debts\".\"wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "debts",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"debts\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"wallet_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"finances\".\"debts\" WHERE \"wallet_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "debts",
+            "column": "wallet_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"debts\" ALTER COLUMN \"wallet_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "debts",
+          "wallet_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.expenses.wallet_id",
+    "label": "Add column \"wallet_id\" to \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\" ADD COLUMN \"wallet_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"expenses\""
+        }
+      },
+      {
+        "description": "verify column \"wallet_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "wallet_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-expenses-wallet_id",
+    "label": "Data transform: backfill-expenses-wallet_id",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-expenses-wallet_id has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"expenses\" WHERE \"expenses\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-expenses-wallet_id",
+        "sql": "UPDATE finances.expenses i SET wallet_id = (SELECT x.wallet_id FROM finances.transactions x WHERE x.budget = 'expenses' AND x.budget_id = i.id AND x.wallet_id IS NOT NULL ORDER BY x.created_at DESC LIMIT 1) WHERE i.wallet_id IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-expenses-wallet_id resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"expenses\" WHERE \"expenses\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "expenses",
+            "column": "wallet_id",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.expenses.wallet_id",
+    "label": "Set NOT NULL on \"expenses\".\"wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"expenses\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"wallet_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"finances\".\"expenses\" WHERE \"wallet_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "expenses",
+            "column": "wallet_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\" ALTER COLUMN \"wallet_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "expenses",
+          "wallet_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.offering.wallet_id",
+    "label": "Add column \"wallet_id\" to \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\" ADD COLUMN \"wallet_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"offering\""
+        }
+      },
+      {
+        "description": "verify column \"wallet_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "wallet_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-offering-wallet_id",
+    "label": "Data transform: backfill-offering-wallet_id",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-offering-wallet_id has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"offering\" WHERE \"offering\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-offering-wallet_id",
+        "sql": "UPDATE finances.offering i SET wallet_id = (SELECT x.wallet_id FROM finances.transactions x WHERE x.budget = 'offering' AND x.budget_id = i.id AND x.wallet_id IS NOT NULL ORDER BY x.created_at DESC LIMIT 1) WHERE i.wallet_id IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-offering-wallet_id resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"offering\" WHERE \"offering\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "offering",
+            "column": "wallet_id",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.offering.wallet_id",
+    "label": "Set NOT NULL on \"offering\".\"wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"offering\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"wallet_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"finances\".\"offering\" WHERE \"wallet_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "offering",
+            "column": "wallet_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\" ALTER COLUMN \"wallet_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "offering",
+          "wallet_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.savings.wallet_id",
+    "label": "Add column \"wallet_id\" to \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\" ADD COLUMN \"wallet_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"savings\""
+        }
+      },
+      {
+        "description": "verify column \"wallet_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "wallet_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-savings-wallet_id",
+    "label": "Data transform: backfill-savings-wallet_id",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-savings-wallet_id has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"savings\" WHERE \"savings\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-savings-wallet_id",
+        "sql": "UPDATE finances.savings i SET wallet_id = (SELECT x.wallet_id FROM finances.transactions x WHERE x.budget = 'savings' AND x.budget_id = i.id AND x.wallet_id IS NOT NULL ORDER BY x.created_at DESC LIMIT 1) WHERE i.wallet_id IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-savings-wallet_id resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"savings\" WHERE \"savings\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "savings",
+            "column": "wallet_id",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.savings.wallet_id",
+    "label": "Set NOT NULL on \"savings\".\"wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"savings\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"wallet_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"finances\".\"savings\" WHERE \"wallet_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "savings",
+            "column": "wallet_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\" ALTER COLUMN \"wallet_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "savings",
+          "wallet_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.finances.wants.wallet_id",
+    "label": "Add column \"wallet_id\" to \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\" ADD COLUMN \"wallet_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"wants\""
+        }
+      },
+      {
+        "description": "verify column \"wallet_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "wallet_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-wants-wallet_id",
+    "label": "Data transform: backfill-wants-wallet_id",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-wants-wallet_id has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"wants\" WHERE \"wants\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-wants-wallet_id",
+        "sql": "UPDATE finances.wants i SET wallet_id = (SELECT x.wallet_id FROM finances.transactions x WHERE x.budget = 'wants' AND x.budget_id = i.id AND x.wallet_id IS NOT NULL ORDER BY x.created_at DESC LIMIT 1) WHERE i.wallet_id IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-wants-wallet_id resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"finances\".\"wants\" WHERE \"wants\".\"wallet_id\" IS NULL LIMIT 1) AS ok",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "wants",
+            "column": "wallet_id",
+            "reason": "backfillMissedRows"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.wants.wallet_id",
+    "label": "Set NOT NULL on \"wants\".\"wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"wants\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"wallet_id\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"finances\".\"wants\" WHERE \"wallet_id\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "wants",
+            "column": "wallet_id",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\" ALTER COLUMN \"wallet_id\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "finances",
+          "wants",
+          "wallet_id",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.debts.ix_debts_wallet_id",
+    "label": "Create index \"ix_debts_wallet_id\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_debts_wallet_id",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_debts_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_debts_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_debts_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_debts_wallet_id\" ON \"finances\".\"debts\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_debts_wallet_id\" exists on \"debts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_debts_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"debts\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.expenses.ix_expenses_wallet_id",
+    "label": "Create index \"ix_expenses_wallet_id\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_expenses_wallet_id",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_expenses_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_expenses_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_expenses_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_expenses_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_expenses_wallet_id\" ON \"finances\".\"expenses\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_expenses_wallet_id\" exists on \"expenses\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_expenses_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"expenses\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.offering.ix_offering_wallet_id",
+    "label": "Create index \"ix_offering_wallet_id\" on \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_offering_wallet_id",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_offering_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_offering_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_offering_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_offering_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_offering_wallet_id\" ON \"finances\".\"offering\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_offering_wallet_id\" exists on \"offering\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_offering_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"offering\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.savings.ix_savings_wallet_id",
+    "label": "Create index \"ix_savings_wallet_id\" on \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_savings_wallet_id",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_savings_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_savings_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_savings_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_savings_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_savings_wallet_id\" ON \"finances\".\"savings\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_savings_wallet_id\" exists on \"savings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_savings_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"savings\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.wants.ix_wants_wallet_id",
+    "label": "Create index \"ix_wants_wallet_id\" on \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_wants_wallet_id",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_wants_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_wants_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_wants_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ix_wants_wallet_id\"",
+        "sql": "CREATE INDEX \"ix_wants_wallet_id\" ON \"finances\".\"wants\" (\"wallet_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_wants_wallet_id\" exists on \"wants\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_wants_wallet_id\"",
+          "i",
+          "I",
+          "\"finances\".\"wants\"",
+          "btree",
+          "[\"wallet_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.debts.fk_debts_wallets",
+    "label": "Add foreign key \"fk_debts_wallets\" on \"debts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_debts_wallets",
+        "table": "debts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_debts_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_debts_wallets",
+          "finances",
+          "\"finances\".\"debts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_debts_wallets\" on \"debts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_debts_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"debts\"\nADD CONSTRAINT \"fk_debts_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_debts_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_debts_wallets",
+          "finances",
+          "\"finances\".\"debts\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.expenses.fk_expenses_wallets",
+    "label": "Add foreign key \"fk_expenses_wallets\" on \"expenses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_expenses_wallets",
+        "table": "expenses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_expenses_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_expenses_wallets",
+          "finances",
+          "\"finances\".\"expenses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_expenses_wallets\" on \"expenses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_expenses_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"expenses\"\nADD CONSTRAINT \"fk_expenses_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_expenses_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_expenses_wallets",
+          "finances",
+          "\"finances\".\"expenses\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.offering.fk_offering_wallets",
+    "label": "Add foreign key \"fk_offering_wallets\" on \"offering\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_offering_wallets",
+        "table": "offering"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_offering_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_offering_wallets",
+          "finances",
+          "\"finances\".\"offering\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_offering_wallets\" on \"offering\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_offering_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"offering\"\nADD CONSTRAINT \"fk_offering_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_offering_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_offering_wallets",
+          "finances",
+          "\"finances\".\"offering\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.savings.fk_savings_wallets",
+    "label": "Add foreign key \"fk_savings_wallets\" on \"savings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_savings_wallets",
+        "table": "savings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_savings_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_savings_wallets",
+          "finances",
+          "\"finances\".\"savings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_savings_wallets\" on \"savings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_savings_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"savings\"\nADD CONSTRAINT \"fk_savings_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_savings_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_savings_wallets",
+          "finances",
+          "\"finances\".\"savings\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.wants.fk_wants_wallets",
+    "label": "Add foreign key \"fk_wants_wallets\" on \"wants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_wants_wallets",
+        "table": "wants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"fk_wants_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_wants_wallets",
+          "finances",
+          "\"finances\".\"wants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"fk_wants_wallets\" on \"wants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"fk_wants_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"wants\"\nADD CONSTRAINT \"fk_wants_wallets\"\nFOREIGN KEY (\"wallet_id\")\nREFERENCES \"finances\".\"wallets\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"fk_wants_wallets\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "fk_wants_wallets",
+          "finances",
+          "\"finances\".\"wants\"",
+          "f",
+          "[\"wallet_id\"]",
+          "\"finances\".\"wallets\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.transactions.fk_transactions_wallets",
+    "label": "Drop constraint \"fk_transactions_wallets\" on \"transactions\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "foreignKey",
+        "name": "fk_transactions_wallets",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"fk_transactions_wallets\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_transactions_wallets",
+          "finances",
+          "\"finances\".\"transactions\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"fk_transactions_wallets\" on \"transactions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"fk_transactions_wallets\"",
+        "sql": "ALTER TABLE \"finances\".\"transactions\" DROP CONSTRAINT \"fk_transactions_wallets\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"fk_transactions_wallets\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "fk_transactions_wallets",
+          "finances",
+          "\"finances\".\"transactions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"fk_transactions_wallets\" on \"transactions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.transactions.ix_transactions_wallet_id",
+    "label": "Drop index \"ix_transactions_wallet_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "index",
+        "name": "ix_transactions_wallet_id",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ix_transactions_wallet_id\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"ix_transactions_wallet_id\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"ix_transactions_wallet_id\"",
+        "sql": "DROP INDEX \"finances\".\"ix_transactions_wallet_id\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ix_transactions_wallet_id\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"finances\".\"ix_transactions_wallet_id\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ix_transactions_wallet_id\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.transactions.wallet_id",
+    "label": "Drop column \"wallet_id\" from \"transactions\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "finances",
+        "objectType": "column",
+        "name": "wallet_id",
+        "table": "transactions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wallet_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "transactions",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"wallet_id\" on \"transactions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"wallet_id\"",
+        "sql": "ALTER TABLE \"finances\".\"transactions\" DROP COLUMN \"wallet_id\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wallet_id\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "finances",
+          "transactions",
+          "wallet_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"wallet_id\" on \"transactions\""
+        }
+      }
+    ]
+  }
+]

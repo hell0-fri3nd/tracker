@@ -1,14 +1,12 @@
 import { z } from 'zod';
 
-import type { IconName } from '@/lib/icon-names';
+import type { IconName, WalletIconName } from '@/lib/icon-names';
 import { padAmount } from '@/lib/money';
 import type { ExpenseTarget } from '@/stores/add-expense-store';
 
 import type { LogEntry, UsualItem } from '../schemas';
 
-const FALLBACK_NAME = 'Expense';
-
-export type PastExpense = Pick<LogEntry, 'budgetId' | 'categoryId' | 'name' | 'walletId'>;
+export type PastExpense = Pick<LogEntry, 'budgetId' | 'categoryId' | 'name'>;
 
 export type ExpenseOptions = {
   budgets: {
@@ -19,12 +17,11 @@ export type ExpenseOptions = {
     allocated: string;
     left: string;
   }[];
-  categories: { id: string; budgetId: string; name: string; icon: IconName }[];
-  wallets: { id: string; name: string; balance: string }[];
+  categories: { id: string; budgetId: string; walletId: string; name: string; icon: IconName }[];
+  wallets: { id: string; name: string; icon: WalletIconName; balance: string }[];
   usualItems: UsualItem[];
   pastExpenses: PastExpense[];
   cutoff: { start: string; end: string } | null;
-  walletId: string;
   today: string;
 };
 
@@ -33,41 +30,51 @@ const expenseDraftSchema = z.object({
   amount: z.string(),
   budgetId: z.string(),
   categoryId: z.string(),
+  categoryName: z.string(),
   name: z.string(),
   description: z.string(),
   datedOn: z.string(),
-  walletId: z.string(),
 });
 
 export type ExpenseDraft = z.infer<typeof expenseDraftSchema>;
 
-type DraftTarget = Pick<ExpenseDraft, 'budgetId' | 'categoryId'>;
+export type ExpenseCategory = ExpenseOptions['categories'][number];
 
-export const getAutoName = (
-  { budgets, categories }: ExpenseOptions,
-  { budgetId, categoryId }: DraftTarget,
-): string =>
-  categories.find(({ id }) => id === categoryId)?.name ??
-  budgets.find(({ id }) => id === budgetId)?.name ??
-  FALLBACK_NAME;
+export const DEBTS_BUDGET_ID = 'debts';
 
-export const fillName = (options: ExpenseOptions, draft: ExpenseDraft): ExpenseDraft => ({
-  ...draft,
-  name: draft.name.trim() || getAutoName(options, draft),
-});
+export const listBudgetCategories = (
+  { categories, pastExpenses }: ExpenseOptions,
+  budgetId: string,
+): ExpenseCategory[] => {
+  const lastUsed = (id: string) => {
+    const index = pastExpenses.findIndex(({ categoryId }) => categoryId === id);
+    return index === -1 ? pastExpenses.length : index;
+  };
+  return categories
+    .filter((category) => category.budgetId === budgetId)
+    .toSorted((a, b) => lastUsed(a.id) - lastUsed(b.id));
+};
 
-export const createNamedDraftSchema = (
+export const findCategoryByName = (
   options: ExpenseOptions,
-): z.ZodType<ExpenseDraft, ExpenseDraft> =>
-  expenseDraftSchema.transform((draft) => fillName(options, draft));
+  budgetId: string,
+  name: string,
+): ExpenseCategory | undefined => {
+  const wanted = name.trim().toLowerCase();
+  if (wanted === '') return undefined;
+  return listBudgetCategories(options, budgetId).find(
+    (category) => category.name.toLowerCase() === wanted,
+  );
+};
 
-export const chooseWallet = (
-  { pastExpenses, walletId }: ExpenseOptions,
-  { budgetId, categoryId }: DraftTarget,
-): string => {
-  const inCategory = pastExpenses.find((past) => past.categoryId === categoryId);
-  const inBudget = pastExpenses.find((past) => past.budgetId === budgetId);
-  return inCategory?.walletId ?? inBudget?.walletId ?? walletId;
+export type ExpenseWallet = ExpenseOptions['wallets'][number];
+
+export const findItemWallet = (
+  { categories, wallets }: ExpenseOptions,
+  categoryId: string,
+): ExpenseWallet | null => {
+  const walletId = categories.find(({ id }) => id === categoryId)?.walletId;
+  return wallets.find(({ id }) => id === walletId) ?? null;
 };
 
 export const createExpenseDraft = (
@@ -83,12 +90,12 @@ export const createExpenseDraft = (
 
   return {
     ...picked,
+    categoryName: category?.name ?? '',
     id: '',
     amount: '',
     name: '',
     description: '',
     datedOn: options.today,
-    walletId: chooseWallet(options, picked),
   };
 };
 
@@ -97,8 +104,8 @@ export const toExpenseDraft = (log: LogEntry): ExpenseDraft => ({
   amount: padAmount(log.amount),
   budgetId: log.budgetId ?? '',
   categoryId: log.categoryId ?? '',
+  categoryName: log.categoryName ?? '',
   name: log.name,
   description: log.description ?? '',
   datedOn: log.datedOn,
-  walletId: log.walletId,
 });

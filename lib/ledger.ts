@@ -35,7 +35,7 @@ export type AllocationRow = z.infer<typeof allocationRowSchema>;
 
 export const deductionRowSchema = z.object({
   id: z.uuid(),
-  walletId: z.uuid(),
+  walletId: z.uuid().nullable(),
   incomeId: z.uuid().nullable(),
   budgetId: z.uuid().nullable(),
   categoryId: z.uuid().nullable(),

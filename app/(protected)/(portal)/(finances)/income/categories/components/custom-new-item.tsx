@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { toast } from 'sonner';
 
 import CustomNewItemButton from '@/components/custom/custom-new-item-button';
+import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 
 import { createCategory } from '../actions';
 import { type BudgetShare, createCategoryDraft } from '../lib/category-draft';
@@ -18,6 +19,8 @@ type CustomNewItemProps = {
   label: string;
   title: string;
   share?: BudgetShare;
+  wallets: PickerWallet[];
+  walletId: string;
 };
 
 const CustomNewItem = ({
@@ -27,6 +30,8 @@ const CustomNewItem = ({
   label,
   title,
   share,
+  wallets,
+  walletId,
 }: CustomNewItemProps) => {
   const fieldId = useId();
 
@@ -39,7 +44,8 @@ const CustomNewItem = ({
         <CustomItemForm
           fieldId={fieldId}
           mode={mode}
-          initial={createCategoryDraft(budgetId, kind)}
+          initial={createCategoryDraft(budgetId, walletId, kind)}
+          wallets={wallets}
           action={createCategory}
           submitLabel={`Save ${mode === 'debt' ? 'debt' : 'category'}`}
           share={share}

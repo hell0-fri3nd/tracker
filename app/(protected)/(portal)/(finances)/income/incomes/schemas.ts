@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { deductionListSchema } from '@/components/custom/deduction-drafts';
 import { dateSchema } from '@/lib/dates';
 import { nameSchema } from '@/lib/form';
+import type { WalletIconName } from '@/lib/icon-names';
 import { dayOfMonthSchema } from '@/lib/ledger';
 import { addMoney, compareMoney, moneyOrZeroSchema, moneySchema } from '@/lib/money';
 import { canShareDate } from '@/lib/paydays';
@@ -57,6 +58,8 @@ export const setupIncomesSchema = z
 export const updateIncomeSchema = z.object({
   id: z.uuid(),
   day: z.union([typedDaySchema, z.null()]),
+  // The date this one income really came in; empty keeps it
+  receivedOn: dateSchema.nullable().default(null),
   amount: moneySchema,
   walletId: z.uuid('Choose a wallet'),
   deductions: deductionListSchema,
@@ -70,6 +73,8 @@ export const createIncomeSchema = z.object({
   walletId: z.uuid('Choose a wallet'),
   receivedOn: dateSchema,
   isMonthly: z.boolean().default(false),
+  // A monthly income whose first date is later, but this month's is already in hand
+  isAlsoToday: z.boolean().default(false),
   deductions: deductionListSchema.default([]),
 });
 
@@ -128,6 +133,7 @@ export type Payday = {
   day: number | null;
   walletId: string;
   walletName: string;
+  walletIcon: WalletIconName;
   deductions: { id: string; name: string; amount: string }[];
   takeHome: string;
   shares: PaydayShare[];

@@ -30,7 +30,7 @@ const CustomPayslip = ({ payday, budgets }: CustomPayslipProps) => {
       <div className="flex flex-col">
         <dl>
           <CustomPayslipLine
-            label={payday.day === null ? payday.name : 'Salary'}
+            label={payday.isDefault ? 'Salary' : payday.name}
             value={formatPeso(payday.amount)}
           />
         </dl>

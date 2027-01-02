@@ -25,7 +25,6 @@ namespace finances {
     kind         WalletKind
     icon         String(storage: varchar, length: 40)
     user         neon_auth.User                         @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_wallets_neon_auth_user", index: "uq_wallets_user_id_name")
-    transactions Transaction[]
 
     @@unique([userId, name], map: "uq_wallets_user_id_name")
     @@map("wallets")
@@ -36,7 +35,6 @@ namespace finances {
     +Audit
     userId       Uuid                                      @map("user_id")
     type         String(storage: varchar, length: 40)      @default("Expense")
-    walletId     Uuid?                                     @map("wallet_id")
     budget       Budget?
     budgetId     Uuid?                                     @map("budget_id")
     name         String(storage: varchar, length: 60)
@@ -44,10 +42,8 @@ namespace finances {
     targetAmount Decimal(as: string, precision: 12, scale: 2) @default(0) @map("target_amount")
     amount       Decimal(as: string, precision: 12, scale: 2)
     user         neon_auth.User                            @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_transactions_neon_auth_user", index: "ix_transactions_user_id_created_at")
-    wallet       Wallet?                                   @relation(fields: [walletId], references: [id], onDelete: Restrict, map: "fk_transactions_wallets")
 
     @@index([userId, createdAt], map: "ix_transactions_user_id_created_at")
-    @@index([walletId], map: "ix_transactions_wallet_id")
     @@index([budget, budgetId], map: "ix_transactions_budget_budget_id")
     @@check(expression: sql`amount <> 0`, name: "ck_transactions_amount")
     @@check(expression: sql`target_amount >= 0`, name: "ck_transactions_target_amount")

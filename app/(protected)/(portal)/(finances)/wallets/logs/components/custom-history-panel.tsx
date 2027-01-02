@@ -29,18 +29,21 @@ const CustomHistoryPanel = ({ filters, pickedWallet }: CustomHistoryPanelProps) 
           <CustomLogMonth month={filters.month} />
         </Suspense>
       </div>
-      <Suspense fallback={<Skeleton className="h-12 w-full rounded-xl" />}>
+      <Suspense
+        fallback={
+          <div className="flex gap-2">
+            <Skeleton className="h-12 min-w-0 flex-1 rounded-lg" />
+            <Skeleton className="h-12 w-32 shrink-0 rounded-xl" />
+          </div>
+        }
+      >
         <CustomLogSearch filters={filters} pickedWallet={pickedWallet} />
       </Suspense>
     </div>
     <CustomHistoryError>
       <Suspense
         key={JSON.stringify(filters)}
-        fallback={
-          <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4 md:px-5">
-            <CustomLogDaysSkeleton />
-          </div>
-        }
+        fallback={<CustomLogDaysSkeleton />}
       >
         <CustomLogsView filters={filters} />
       </Suspense>

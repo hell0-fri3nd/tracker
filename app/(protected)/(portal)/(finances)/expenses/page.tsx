@@ -1,29 +1,26 @@
 import type { Metadata } from 'next';
 
-import { Receipt } from 'lucide-react';
+import { Plus, Receipt } from 'lucide-react';
 
-import CustomNewItem from '@/app/(protected)/(portal)/(finances)/income/categories/components/custom-new-item';
 import CustomCategoryItem from '@/app/(protected)/(portal)/(finances)/income/components/custom-category-item';
 import {
   getCurrentCutoff,
   getDailyPlan,
 } from '@/app/(protected)/(portal)/(finances)/income/interface';
-import {
-  listLogs,
-  listWalletHoldings,
-} from '@/app/(protected)/(portal)/(finances)/wallets/interface';
+import { listLogs } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import CustomCategoryAction from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-category-action';
-import CustomLogList from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-log-list';
+import CustomRecentLogs from '@/app/(protected)/(portal)/(finances)/wallets/logs/components/custom-recent-logs';
 import { loadExpenseOptions } from '@/app/(protected)/(portal)/(finances)/wallets/logs/lib/load-expense-options';
-import CustomBudgetHistory from '@/components/custom/custom-budget-history';
 import CustomBudgetLead from '@/components/custom/custom-budget-lead';
 import CustomBudgetPage from '@/components/custom/custom-budget-page';
 import CustomEmptyState from '@/components/custom/custom-empty-state';
+import CustomExpenseLink from '@/components/custom/custom-expense-link';
 import CustomFold from '@/components/custom/custom-fold';
 import CustomItemGroup from '@/components/custom/custom-item-group';
 import CustomItemList from '@/components/custom/custom-item-list';
 import CustomOverSetNote from '@/components/custom/custom-over-set-note';
 import CustomPartError from '@/components/custom/custom-part-error';
+import { getLinkButtonClasses } from '@/components/custom/link-button-classes';
 import { getBudgetLead } from '@/lib/budget-headline';
 import { getOverSetTotal, listNames, toBillView, toSpendView } from '@/lib/budget-items';
 import { isPaid, isToPay } from '@/lib/item-status';
@@ -36,15 +33,15 @@ const BUDGET_NAME = 'Expenses';
 export const metadata: Metadata = { title: BUDGET_NAME };
 
 const ExpensesPage = async () => {
-  const [{ cutoff, budgets }, wallets, options, plan, logs] = await Promise.all([
+  const [{ cutoff, budgets }, options, plan, logs] = await Promise.all([
     getCurrentCutoff(),
-    listWalletHoldings(),
     loadExpenseOptions(),
     getDailyPlan().catch(() => null),
     listLogs().catch(() => null),
   ]);
   const budget = budgets.find(({ name }) => toSlug(name) === toSlug(BUDGET_NAME));
   if (!budget) throw new Error(`${BUDGET_NAME} budget is missing`);
+  const itemWallets = options.wallets.map(({ id, name, icon }) => ({ id, name, icon }));
   const share = { name: budget.name, allocated: budget.allocated };
 
   const lead = getBudgetLead(budget, {
@@ -66,20 +63,18 @@ const ExpensesPage = async () => {
     <CustomCategoryAction
       category={category}
       intent="pay"
-      wallets={wallets}
-      walletId={options.walletId}
       today={today}
     />
   );
 
   const addButton = (
-    <CustomNewItem
-      budgetId={budget.id}
-      mode="expenses"
-      share={share}
-      label="Add category"
-      title={`New category in ${budget.name}`}
-    />
+    <CustomExpenseLink
+      target={{ budgetId: budget.id, categoryId: '' }}
+      className={getLinkButtonClasses('outline')}
+    >
+      <Plus aria-hidden="true" className="size-5" />
+      Add expense
+    </CustomExpenseLink>
   );
 
   return (
@@ -87,6 +82,13 @@ const ExpensesPage = async () => {
       headerText={lead.headerText}
       isOver={lead.isOver}
       lead={<CustomBudgetLead {...lead} budgetName={budget.name} />}
+      recent={
+        history ? (
+          <CustomRecentLogs logs={history} options={options} budgetName={budget.name} />
+        ) : (
+          <CustomPartError title="Transactions did not load" />
+        )
+      }
       feature={
         plan ? (
           <CustomDailyAmount plan={plan} />
@@ -124,6 +126,7 @@ const ExpensesPage = async () => {
                     <CustomCategoryItem
                       key={category.id}
                       category={category}
+                      wallets={itemWallets}
                       mode="expenses"
                       share={share}
                       view={toBillView(category)}
@@ -138,6 +141,7 @@ const ExpensesPage = async () => {
                     <CustomCategoryItem
                       key={category.id}
                       category={category}
+                      wallets={itemWallets}
                       mode="expenses"
                       share={share}
                       view={toSpendView(category)}
@@ -155,6 +159,7 @@ const ExpensesPage = async () => {
                         <CustomCategoryItem
                           key={category.id}
                           category={category}
+                          wallets={itemWallets}
                           mode="expenses"
                           share={share}
                           view={{ amountText: 'Paid', badge: 'Bill' }}
@@ -167,15 +172,6 @@ const ExpensesPage = async () => {
             </>
           ) : null}
         </CustomItemList>
-      }
-      more={
-        history ? (
-          <CustomBudgetHistory count={history.length}>
-            <CustomLogList logs={history} options={options} />
-          </CustomBudgetHistory>
-        ) : (
-          <CustomPartError title="Transactions did not load" />
-        )
       }
     />
   );

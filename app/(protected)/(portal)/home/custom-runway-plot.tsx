@@ -82,7 +82,7 @@ const CustomRunwayPlot = ({ balance, scale, totalDays }: CustomRunwayPlotProps) 
         <path
           d={`M0 ${toY(0)}H${PLOT_SIZE}`}
           vectorEffect="non-scaling-stroke"
-          className="fill-none stroke-input max-md:stroke-surface-dark-raised"
+          className="fill-none stroke-input"
         />
         <path
           d={`M0 ${toY(0)}V${toY(Number(opening))}${path}V${toY(0)}Z`}
@@ -94,7 +94,7 @@ const CustomRunwayPlot = ({ balance, scale, totalDays }: CustomRunwayPlotProps) 
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          className="fill-none stroke-brand max-md:stroke-brand-bright"
+          className="fill-none stroke-brand"
         />
       </svg>
       {picked === null ? null : (

@@ -1,9 +1,9 @@
 import 'server-only';
 
-import type { CreateDebtItem, DebtItem, UpdateDebtItem } from './schemas';
+import type { CreateDebtItem, DebtItem, ItemWallet, UpdateDebtItem } from './schemas';
 import { debtService, type Runner } from './service';
 
-export type { CreateDebtItem, DebtItem, UpdateDebtItem } from './schemas';
+export type { CreateDebtItem, DebtItem, ItemWallet, UpdateDebtItem } from './schemas';
 
 export const listDebtItems = async (): Promise<DebtItem[]> => debtService.list();
 
@@ -22,3 +22,5 @@ export const removeDebtItem = async (id: string): Promise<void> => debtService.r
 
 export const deleteDebtsData = async (tx?: Runner): Promise<number> =>
   debtService.removeAll(tx);
+
+export const listDebtWallets = async (): Promise<ItemWallet[]> => debtService.listWallets();

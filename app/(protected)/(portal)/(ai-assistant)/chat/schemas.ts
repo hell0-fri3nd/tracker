@@ -56,7 +56,9 @@ export const readyProposalSchema = z.discriminatedUnion('kind', [
   readyDebtSchema,
 ]);
 
-export const saveExpenseSchema = readyExpenseSchema.extend({ walletId: z.uuid('Choose a wallet') });
+export const saveGoalSchema = readyGoalSchema.extend({ walletId: z.uuid('Choose a wallet') });
+
+export const saveDebtSchema = readyDebtSchema.extend({ walletId: z.uuid('Choose a wallet') });
 
 export type ReadyProposal = z.infer<typeof readyProposalSchema>;
 

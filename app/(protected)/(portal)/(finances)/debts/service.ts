@@ -14,7 +14,7 @@ import { compareMoney, formatPeso } from '@/lib/money';
 import { requireUser } from '@/lib/session';
 import { db } from '@/prisma/db';
 
-import type { CreateDebtItem, DebtItem, PayDebt, UpdateDebtItem } from './schemas';
+import type { CreateDebtItem, DebtItem, ItemWallet, PayDebt, UpdateDebtItem } from './schemas';
 
 export type Runner = Pick<typeof db, 'orm'>;
 
@@ -23,11 +23,20 @@ const GONE = 'This debt no longer exists. Refresh the page.';
 const debts = (runner: Runner) => runner.orm.finances.Debt;
 
 const pick = (runner: Runner) =>
-  debts(runner).select('id', 'incomeId', 'name', 'description', 'amount', 'totalAmount');
+  debts(runner).select(
+    'id',
+    'incomeId',
+    'walletId',
+    'name',
+    'description',
+    'amount',
+    'totalAmount',
+  );
 
 const toItem = (row: {
   id: string;
   incomeId: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
@@ -35,6 +44,7 @@ const toItem = (row: {
 }): DebtItem => ({
   id: row.id,
   incomeId: row.incomeId,
+  walletId: row.walletId,
   name: row.name,
   description: row.description,
   amount: row.amount,
@@ -47,6 +57,11 @@ const findOwn = async (userId: string, id: string): Promise<DebtItem | null> => 
 };
 
 export const debtService = {
+  listWallets: async (): Promise<ItemWallet[]> => {
+    const userId = await requireUser();
+    return debts(db).where({ userId }).select('id', 'walletId').all();
+  },
+
   list: async (): Promise<DebtItem[]> => {
     const userId = await requireUser();
     const rows = await pick(db)
@@ -160,6 +175,6 @@ export const debtService = {
       throw new AppError(message, { amount: message });
     }
 
-    await payDebt({ categoryId: debt.id, budgetId, amount, walletId: null });
+    await payDebt({ categoryId: debt.id, budgetId, amount });
   },
 };

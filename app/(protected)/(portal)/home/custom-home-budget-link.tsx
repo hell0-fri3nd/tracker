@@ -14,8 +14,7 @@ type CustomHomeBudgetLinkProps = {
 
 const CustomHomeBudgetLink = ({ row }: CustomHomeBudgetLinkProps) => {
   const { name, icon, href, text, percent, isOver } = row;
-  const hasBar = percent !== null;
-  const spanClasses = hasBar && 'row-span-2 @md:row-span-1';
+  const spanClasses = 'row-span-2 @md:row-span-1';
 
   return (
     <li>
@@ -27,11 +26,9 @@ const CustomHomeBudgetLink = ({ row }: CustomHomeBudgetLinkProps) => {
           <CustomIcon name={icon} size={20} />
         </span>
         <span className="col-start-2 row-start-1 min-w-0 font-medium wrap-anywhere">{name}</span>
-        {hasBar ? (
-          <span className="col-span-2 col-start-2 row-start-2 @md:col-span-1 @md:col-start-3 @md:row-start-1">
-            <CustomMoneyFill percent={percent} isOver={isOver} className="h-2" />
-          </span>
-        ) : null}
+        <span className="col-span-2 col-start-2 row-start-2 @md:col-span-1 @md:col-start-3 @md:row-start-1">
+          <CustomMoneyFill percent={percent} isOver={isOver} className="h-2" />
+        </span>
         <span
           className={cn(
             'col-start-3 row-start-1 text-right tabular-nums @md:col-start-4',

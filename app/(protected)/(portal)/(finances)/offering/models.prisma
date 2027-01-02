@@ -6,15 +6,18 @@ namespace finances {
     +Audit
     userId      Uuid                                       @map("user_id")
     incomeId    Uuid                                       @map("income_id")
+    walletId    Uuid                                       @map("wallet_id")
     name        String(storage: varchar, length: 60)
     description String(storage: varchar, length: 200)?
     amount      Decimal(as: string, precision: 12, scale: 2)?
     isEveryPayday Boolean                                  @default(true) @map("is_every_payday")
     user        neon_auth.User                             @relation(fields: [userId], references: [id], onDelete: Restrict, map: "fk_offering_neon_auth_user")
     income      finances.Income                            @relation(fields: [incomeId], references: [id], onDelete: Restrict, map: "fk_offering_incomes", index: "uq_offering_income_id_name")
+    wallet      finances.Wallet                            @relation(fields: [walletId], references: [id], onDelete: Restrict, map: "fk_offering_wallets", index: "ix_offering_wallet_id")
 
     @@unique([incomeId, name], map: "uq_offering_income_id_name")
     @@index([userId], map: "ix_offering_user_id")
+    @@index([walletId], map: "ix_offering_wallet_id")
     @@check(expression: sql`amount > 0`, name: "ck_offering_amount")
     @@map("offering")
   }

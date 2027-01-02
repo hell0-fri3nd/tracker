@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import CustomDialog from '@/components/custom/custom-dialog';
+import CustomIcon from '@/components/custom/custom-icon';
 import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/lib/dates';
@@ -28,7 +29,7 @@ type CustomPayslipPanelProps = {
 
 const CustomPayslipPanel = ({ payday, budgets, wallets, isInSheet = false }: CustomPayslipPanelProps) => {
   const [dialog, setDialog] = useState<PanelDialog>(null);
-  const isSalary = payday.day !== null;
+  const isSalary = payday.isDefault;
   const editLabel = isSalary ? `Edit ${formatDay(payday.receivedOn)} salary` : `Edit ${payday.name}`;
   const canAssign = !payday.isUpcoming && compareMoney(payday.unassigned, '0') !== 0;
   const close = () => setDialog(null);
@@ -49,12 +50,16 @@ const CustomPayslipPanel = ({ payday, budgets, wallets, isInSheet = false }: Cus
               <span className="text-sm font-normal text-muted-foreground">Upcoming</span>
             ) : null}
           </h2>
-          <p className="text-sm text-muted-foreground">into {payday.walletName}</p>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CustomIcon name={payday.walletIcon} size={20} />
+            {payday.walletName}
+          </p>
         </header>
       )}
       {isInSheet ? (
-        <p className="-mt-2 text-sm text-muted-foreground">
-          {payday.isUpcoming ? 'Upcoming, ' : ''}into {payday.walletName}
+        <p className="-mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+          <CustomIcon name={payday.walletIcon} size={20} />
+          {payday.isUpcoming ? `Upcoming, ${payday.walletName}` : payday.walletName}
         </p>
       ) : null}
       <CustomPayslip payday={payday} budgets={budgets} />

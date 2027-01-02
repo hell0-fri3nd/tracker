@@ -8,6 +8,7 @@ import CustomIcon from '@/components/custom/custom-icon';
 import CustomMoneyField from '@/components/custom/custom-money-field';
 import CustomMoreDetails from '@/components/custom/custom-more-details';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
+import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
 import type { Action } from '@/lib/action-result';
 import type { IconName } from '@/lib/icon-names';
 import { useDraftForm } from '@/lib/use-draft-form';
@@ -33,6 +34,7 @@ const KIND_OPTIONS = categoryKindSchema.options.map((value) => ({
 type CustomCategoryFormProps = {
   initial: CategoryDraft;
   budgets: { id: string; name: string; icon?: IconName }[];
+  wallets: PickerWallet[];
   action: Action;
   submitLabel: string;
   onSaved: (draft: CategoryDraft) => void;
@@ -42,6 +44,7 @@ type CustomCategoryFormProps = {
 const CustomCategoryForm = ({
   initial,
   budgets,
+  wallets,
   action,
   submitLabel,
   onSaved,
@@ -89,6 +92,14 @@ const CustomCategoryForm = ({
         error={errors.budgetId}
         budgets={budgets}
         onChange={(budgetId) => change({ budgetId })}
+      />
+      <CustomWalletPicker
+        id={`${id}-wallet`}
+        legend="Wallet"
+        value={draft.walletId}
+        error={errors.walletId}
+        wallets={wallets}
+        onChange={(walletId) => change({ walletId })}
       />
       {copy.total ? (
         <CustomMoneyField

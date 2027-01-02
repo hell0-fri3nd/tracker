@@ -75,7 +75,7 @@ const CustomProposalDraft = ({
           ) : null}
           {wallet ? (
             <p className="col-span-2 text-base text-muted-foreground wrap-anywhere">
-              Paid with {wallet.name}
+              In {wallet.name}
             </p>
           ) : null}
         </div>

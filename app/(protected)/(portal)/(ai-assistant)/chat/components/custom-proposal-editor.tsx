@@ -38,7 +38,7 @@ const CustomProposalEditor = ({
   const labels = PROPOSAL_LABELS[proposal.kind];
   const choices: readonly Budget[] = BUDGET_CHOICES[proposal.kind];
   const idPrefix = `edit-${proposal.id}`;
-  const needsWallet = proposal.kind === 'expense';
+  const needsWallet = proposal.kind !== 'expense';
 
   const clearError = (field: string) =>
     setErrors((current) => (field in current ? { ...current, [field]: '' } : current));
@@ -113,7 +113,7 @@ const CustomProposalEditor = ({
       {needsWallet && wallets.length > 0 ? (
         <CustomWalletPicker
           id={`${idPrefix}-wallet`}
-          legend="Paid with"
+          legend="Wallet"
           value={wallet}
           wallets={wallets}
           error={errors.walletId}
@@ -125,7 +125,7 @@ const CustomProposalEditor = ({
       ) : null}
       {needsWallet && wallets.length === 0 ? (
         <p className="text-base text-muted-foreground">
-          Add a wallet on the Wallets page first, then save this expense.
+          Add a wallet on the Wallets page first, then save this.
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-2">

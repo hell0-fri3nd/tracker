@@ -126,7 +126,6 @@ const CustomIncomeStep = ({ serverErrors, onComplete, children }: CustomIncomeSt
             errors={pickErrors(errors, '1')}
             wallets={wallets}
             amountLabel={getEveryLabel(second)}
-            hasAutoFocus
             onChange={(changes) => save({ ...paydays, second: { ...second, ...changes } })}
           />
         </div>

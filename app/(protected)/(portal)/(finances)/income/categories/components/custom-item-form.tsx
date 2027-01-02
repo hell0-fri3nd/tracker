@@ -7,6 +7,7 @@ import CustomMoreDetails from '@/components/custom/custom-more-details';
 import CustomSubmitButton from '@/components/custom/custom-submit-button';
 import CustomSwitchField from '@/components/custom/custom-switch-field';
 import CustomTextField from '@/components/custom/custom-text-field';
+import CustomWalletPicker, { type PickerWallet } from '@/components/custom/custom-wallet-picker';
 import type { Action } from '@/lib/action-result';
 import { formatPeso, moneySchema } from '@/lib/money';
 import { useDraftForm } from '@/lib/use-draft-form';
@@ -27,6 +28,7 @@ type CustomItemFormProps = {
   fieldId: string;
   mode: ItemFormMode;
   initial: CategoryDraft;
+  wallets: PickerWallet[];
   action: Action;
   submitLabel: string;
   onSaved: (draft: CategoryDraft) => void;
@@ -43,6 +45,7 @@ const CustomItemForm = ({
   fieldId,
   mode,
   initial,
+  wallets,
   action,
   submitLabel,
   onSaved,
@@ -140,6 +143,14 @@ const CustomItemForm = ({
           </CustomMoreDetails>
         </>
       ) : null}
+      <CustomWalletPicker
+        id={`${fieldId}-wallet`}
+        legend="Wallet"
+        value={draft.walletId}
+        error={errors.walletId}
+        wallets={wallets}
+        onChange={(walletId) => change({ walletId })}
+      />
       {mode !== 'debt' && hasRepeatChoice(draft.kind) ? (
         <CustomRepeatChoice
           id={`${fieldId}-repeat`}

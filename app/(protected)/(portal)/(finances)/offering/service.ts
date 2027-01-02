@@ -10,7 +10,7 @@ import { AppError } from '@/lib/errors';
 import { requireUser } from '@/lib/session';
 import { db } from '@/prisma/db';
 
-import type { CreateOfferingItem, OfferingItem, UpdateOfferingItem } from './schemas';
+import type { CreateOfferingItem, ItemWallet, OfferingItem, UpdateOfferingItem } from './schemas';
 
 export type Runner = Pick<typeof db, 'orm'>;
 
@@ -19,11 +19,20 @@ const GONE = 'This category no longer exists. Refresh the page.';
 const offering = (runner: Runner) => runner.orm.finances.Offering;
 
 const pick = (runner: Runner) =>
-  offering(runner).select('id', 'incomeId', 'name', 'description', 'amount', 'isEveryPayday');
+  offering(runner).select(
+    'id',
+    'incomeId',
+    'walletId',
+    'name',
+    'description',
+    'amount',
+    'isEveryPayday',
+  );
 
 const toItem = (row: {
   id: string;
   incomeId: string;
+  walletId: string;
   name: string;
   description: string | null;
   amount: string | null;
@@ -31,6 +40,7 @@ const toItem = (row: {
 }): OfferingItem => ({
   id: row.id,
   incomeId: row.incomeId,
+  walletId: row.walletId,
   name: row.name,
   description: row.description,
   amount: row.amount,
@@ -38,6 +48,11 @@ const toItem = (row: {
 });
 
 export const offeringService = {
+  listWallets: async (): Promise<ItemWallet[]> => {
+    const userId = await requireUser();
+    return offering(db).where({ userId }).select('id', 'walletId').all();
+  },
+
   list: async (incomeId: string): Promise<OfferingItem[]> => {
     const userId = await requireUser();
     const rows = await pick(db)
@@ -138,8 +153,9 @@ export const offeringService = {
     const taken = new Set(existing.map(({ name }) => name.toLowerCase()));
     const copies = rows
       .filter(({ name, isEveryPayday }) => isEveryPayday && !taken.has(name.toLowerCase()))
-      .map(({ name, description, amount }) => ({
+      .map(({ name, walletId, description, amount }) => ({
         incomeId: toIncomeId,
+        walletId,
         name,
         description,
         amount,

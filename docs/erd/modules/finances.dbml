@@ -122,6 +122,7 @@ Table finances.offering [headercolor: #3B5B92] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_offering_neon_auth_user to neon_auth.user.id, on delete restrict']
   income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  wallet_id uuid [not null, note: 'The wallet it is in, a label like a category, such as Maya or Cash. Items of one budget can be in different wallets. Copied with the item to the next payday']
   name varchar(60) [not null, note: 'Such as Tithes or Offering']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
@@ -134,6 +135,7 @@ Table finances.offering [headercolor: #3B5B92] {
   indexes {
     (income_id, name) [unique, name: 'uq_offering_income_id_name']
     user_id [name: 'ix_offering_user_id']
+    wallet_id [name: 'ix_offering_wallet_id']
   }
   Note: 'What is inside the Offering budget. One in use cannot be deleted. FR-12.'
 }
@@ -142,6 +144,7 @@ Table finances.savings [headercolor: #3B5B92] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_savings_neon_auth_user to neon_auth.user.id, on delete restrict']
   income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  wallet_id uuid [not null, note: 'The wallet it is in, a label like a category, such as Maya or Cash. Items of one budget can be in different wallets. Copied with the item to the next payday']
   name varchar(60) [not null, note: 'Such as Emergency fund, Retirement or Motor']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
@@ -156,6 +159,7 @@ Table finances.savings [headercolor: #3B5B92] {
   indexes {
     (income_id, name) [unique, name: 'uq_savings_income_id_name']
     user_id [name: 'ix_savings_user_id']
+    wallet_id [name: 'ix_savings_wallet_id']
   }
   Note: 'What is inside the Savings budget: ipon and goals. FR-12, FR-15, FR-21.'
 }
@@ -164,6 +168,7 @@ Table finances.expenses [headercolor: #3B5B92] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_expenses_neon_auth_user to neon_auth.user.id, on delete restrict']
   income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  wallet_id uuid [not null, note: 'The wallet it is in, a label like a category, such as Maya or Cash. Items of one budget can be in different wallets. Copied with the item to the next payday']
   name varchar(60) [not null, note: 'Such as Food, Fare or Rent']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
@@ -177,6 +182,7 @@ Table finances.expenses [headercolor: #3B5B92] {
   indexes {
     (income_id, name) [unique, name: 'uq_expenses_income_id_name']
     user_id [name: 'ix_expenses_user_id']
+    wallet_id [name: 'ix_expenses_wallet_id']
   }
   Note: 'What is inside the Expenses budget: daily expenses and bills. One in use cannot be deleted. FR-10, FR-12.'
 }
@@ -185,6 +191,7 @@ Table finances.wants [headercolor: #3B5B92] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_wants_neon_auth_user to neon_auth.user.id, on delete restrict']
   income_id uuid [not null, note: 'The income whose money it uses. Copied, with its set amount, to the next income of the same kind when that is made, like the taxes']
+  wallet_id uuid [not null, note: 'The wallet it is in, a label like a category, such as Maya or Cash. Items of one budget can be in different wallets. Copied with the item to the next payday']
   name varchar(60) [not null, note: 'Such as Eating out or New phone']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set for it each payday, a part of this budget and not on top of it']
@@ -199,6 +206,7 @@ Table finances.wants [headercolor: #3B5B92] {
   indexes {
     (income_id, name) [unique, name: 'uq_wants_income_id_name']
     user_id [name: 'ix_wants_user_id']
+    wallet_id [name: 'ix_wants_wallet_id']
   }
   Note: 'What is inside the Wants budget, goals included. FR-12, FR-15.'
 }
@@ -207,6 +215,7 @@ Table finances.debts [headercolor: #3B5B92] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_debts_neon_auth_user to neon_auth.user.id, on delete restrict']
   income_id uuid [not null, note: 'The income it was added in. An utang is not copied: it stays until paid, and its payments can come from any later income']
+  wallet_id uuid [not null, note: 'The wallet it is in, a label like a category, such as Maya or Cash. Items of one budget can be in different wallets']
   name varchar(60) [not null, note: 'Such as Home Credit']
   description varchar(200) [note: 'Optional']
   amount numeric(12,2) [note: 'Optional. Pesos set to pay each payday, planned from the debts budget']
@@ -220,6 +229,7 @@ Table finances.debts [headercolor: #3B5B92] {
   indexes {
     income_id [name: 'ix_debts_income_id']
     user_id [name: 'ix_debts_user_id']
+    wallet_id [name: 'ix_debts_wallet_id']
   }
   Note: 'What is inside the Debts budget: each utang. Left = total − its payments; a paid one moves to history. FR-14, FR-21.'
 }
@@ -242,7 +252,6 @@ Table finances.transactions [headercolor: #9E2A1B] {
   ~base_columns
   user_id uuid [not null, note: 'The owner. fk_transactions_neon_auth_user to neon_auth.user.id, on delete restrict']
   type varchar(40) [not null, default: 'Expense', note: 'Typed by the user. The form offers the system defaults Expense, Payment, Saving, Move and Borrowed, and Expense is filled in; any other text is kept as typed. A label only: the database and the service never decide anything from it']
-  wallet_id uuid [note: 'Optional label: the wallet it was paid with, or where borrowed cash went']
   budget finances.budget [note: 'Which budget it is in, and so which table budget_id points at. An utang payment or borrowed cash is in debts']
   budget_id uuid [note: 'Optional: its item in the table that budget names, such as Food in expenses or Home Credit in debts. No foreign key, because it can point at any of the five tables: the service checks that the row exists there and belongs to the same user']
   name varchar(60) [not null, note: 'Such as Lunch, Home Credit or Ipon']
@@ -259,7 +268,6 @@ Table finances.transactions [headercolor: #9E2A1B] {
 
   indexes {
     (user_id, created_at) [name: 'ix_transactions_user_id_created_at', note: 'Latest logs, a cutoff, a month']
-    wallet_id [name: 'ix_transactions_wallet_id']
     (budget, budget_id) [name: 'ix_transactions_budget_budget_id', note: 'The logs of one item, such as the payments of an utang']
   }
   Note: 'Every log, one row each: gastos, utang payments, savings, borrowed cash. A move between budgets is two rows saved in one transaction, such as −500 in expenses and +500 in savings. Its day is created_at: a log cannot be back-dated. What is left or below zero in a budget is computed from these; the user fixes it with a move. FR-9, FR-10, FR-11, FR-13, FR-14, FR-15.'
@@ -322,7 +330,11 @@ Ref fk_savings_incomes: finances.savings.income_id > finances.incomes.id [delete
 Ref fk_expenses_incomes: finances.expenses.income_id > finances.incomes.id [delete: restrict]
 Ref fk_wants_incomes: finances.wants.income_id > finances.incomes.id [delete: restrict]
 Ref fk_debts_incomes: finances.debts.income_id > finances.incomes.id [delete: restrict]
-Ref fk_transactions_wallets: finances.transactions.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_offering_wallets: finances.offering.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_savings_wallets: finances.savings.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_expenses_wallets: finances.expenses.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_wants_wallets: finances.wants.wallet_id > finances.wallets.id [delete: restrict]
+Ref fk_debts_wallets: finances.debts.wallet_id > finances.wallets.id [delete: restrict]
 
 TableGroup incomes [color: #2E7D5B, note: 'Incomes, less the deductions of taxes'] {
   finances.incomes

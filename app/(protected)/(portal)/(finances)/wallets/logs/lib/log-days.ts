@@ -67,6 +67,16 @@ export const groupLogDays = (logs: LogEntry[], today: string): LogDay[] =>
     ...describeAmount(dayLogs),
   }));
 
+// Whole days only, so a day's total never counts part of its logs. The latest day is always kept.
+export const takeRecentDays = (logs: LogEntry[], limit: number): LogEntry[] => {
+  const recent: LogEntry[] = [];
+  for (const dayLogs of Map.groupBy(logs, ({ datedOn }) => datedOn).values()) {
+    if (recent.length > 0 && recent.length + dayLogs.length > limit) break;
+    recent.push(...dayLogs);
+  }
+  return recent;
+};
+
 export const getLogIcon = (
   { kind, budgetId, categoryId }: LogEntry,
   { budgets, categories }: ExpenseOptions,

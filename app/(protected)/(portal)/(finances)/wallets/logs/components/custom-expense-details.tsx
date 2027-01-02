@@ -1,81 +1,63 @@
 'use client';
 
-import CustomDateField from '@/components/custom/custom-date-field';
-import CustomMoreDetails from '@/components/custom/custom-more-details';
-import CustomSelectField from '@/components/custom/custom-select-field';
 import CustomTextField from '@/components/custom/custom-text-field';
-import { formatDay } from '@/lib/dates';
-import { formatPeso } from '@/lib/money';
+import { getErrorId } from '@/components/custom/field-ids';
 
-import { type ExpenseOptions, getAutoName } from '../lib/expense-options';
+import { DEBTS_BUDGET_ID, type ExpenseOptions, listBudgetCategories } from '../lib/expense-options';
 import type { ExpenseForm } from '../lib/use-expense-form';
+import CustomCategoryCombobox from './custom-category-combobox';
 import CustomPastNames from './custom-past-names';
-
-const DETAIL_FIELDS = ['name', 'datedOn', 'walletId', 'description'] as const;
 
 type CustomExpenseDetailsProps = {
   id: string;
   form: ExpenseForm;
   options: ExpenseOptions;
-  isInitiallyOpen: boolean;
 };
 
-const CustomExpenseDetails = ({ id, form, options, isInitiallyOpen }: CustomExpenseDetailsProps) => {
+const CustomExpenseDetails = ({ id, form, options }: CustomExpenseDetailsProps) => {
   const { draft, errors } = form;
-  const autoName = getAutoName(options, draft);
-  const isToday = draft.datedOn === '' || draft.datedOn === options.today;
-  const day = isToday ? 'today' : formatDay(draft.datedOn);
+  const isDebts = draft.budgetId === DEBTS_BUDGET_ID;
+  const budgetName = options.budgets.find((budget) => budget.id === draft.budgetId)?.name ?? '';
 
   return (
-    <CustomMoreDetails
-      preview={`${draft.name.trim() || autoName}, ${day}`}
-      isInitiallyOpen={isInitiallyOpen}
-      hasError={DETAIL_FIELDS.some((field) => errors[field])}
-    >
+    <div className="flex min-w-0 flex-col gap-5">
+      <CustomCategoryCombobox
+        key={draft.budgetId}
+        id={`${id}-category`}
+        label={isDebts ? 'Debt' : 'Category'}
+        value={draft.categoryName}
+        categories={listBudgetCategories(options, draft.budgetId)}
+        budgetName={budgetName}
+        canCreate={!isDebts}
+        error={errors.categoryName}
+        onChange={form.typeCategory}
+      />
       <div className="flex min-w-0 flex-col gap-2">
         <CustomTextField
           id={`${id}-name`}
-          label="Name (optional)"
+          label="Name"
           value={draft.name}
           error={errors.name}
-          placeholder={autoName}
+          placeholder="What was it for?"
           maxLength={60}
           onChange={form.typeName}
         />
         <CustomPastNames draft={draft} options={options} onPick={form.pickName} />
       </div>
-      <div className="grid grid-cols-2 items-start gap-3">
-        <CustomDateField
-          id={`${id}-date`}
-          label="Date"
-          value={draft.datedOn}
-          error={errors.datedOn}
-          max={options.today}
-          onChange={(datedOn) => form.change({ datedOn })}
-        />
-        <CustomSelectField
-          id={`${id}-wallet`}
-          label="Wallet"
-          value={draft.walletId}
-          error={errors.walletId}
-          options={options.wallets.map((wallet) => ({
-            value: wallet.id,
-            label: `${wallet.name}, ${formatPeso(wallet.balance)}`,
-          }))}
-          onChange={form.pickWallet}
-        />
-        <div className="col-span-2">
-          <CustomTextField
-            id={`${id}-note`}
-            label="Note (optional)"
-            value={draft.description}
-            error={errors.description}
-            maxLength={200}
-            onChange={(description) => form.change({ description })}
-          />
-        </div>
-      </div>
-    </CustomMoreDetails>
+      <CustomTextField
+        id={`${id}-note`}
+        label="Note (optional)"
+        value={draft.description}
+        error={errors.description}
+        maxLength={200}
+        onChange={(description) => form.change({ description })}
+      />
+      {errors.datedOn ? (
+        <p id={getErrorId(`${id}-date`)} role="alert" className="text-sm text-destructive">
+          {errors.datedOn}
+        </p>
+      ) : null}
+    </div>
   );
 };
 

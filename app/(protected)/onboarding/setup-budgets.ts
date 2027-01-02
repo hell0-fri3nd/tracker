@@ -1,6 +1,7 @@
+import type { PlanRow } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/plan-draft';
 import { switchSplitMode } from '@/app/(protected)/(portal)/(settings)/preferences/split/lib/split-draft';
 import type { IconName } from '@/lib/icon-names';
-import { addMoney, subtractMoney } from '@/lib/money';
+import { addMoney, compareMoney, subtractMoney } from '@/lib/money';
 import type {
   SetupBudgetDraft,
   SetupIncomeDraft,
@@ -53,3 +54,33 @@ export const isDefaultSplit = (
       budget.id === defaults[position]?.id &&
       Number(budget.percent) === Number(defaults[position]?.percent),
   );
+
+// A debt needs the whole amount owed, which setup does not ask, so Debts gets no item here.
+const NO_ITEM_BUDGET_ID = 'debts';
+
+export type SetupBudgetWallet = { budgetId: string; walletId: string; amount: string };
+
+export const hasSetupItem = (row: Pick<PlanRow, 'id' | 'pesos'>): boolean =>
+  row.id !== NO_ITEM_BUDGET_ID && compareMoney(row.pesos, '0') > 0;
+
+export const pickSetupWallet = (
+  chosen: string | undefined,
+  walletKeys: string[],
+  salaryWalletId: string,
+): string => {
+  if (chosen !== undefined && walletKeys.includes(chosen)) return chosen;
+  if (walletKeys.includes(salaryWalletId)) return salaryWalletId;
+  return walletKeys[0] ?? '';
+};
+
+export const toSetupBudgetWallets = (
+  rows: PlanRow[],
+  budgetWallets: Record<string, string>,
+  walletKeys: string[],
+  salaryWalletId: string,
+): SetupBudgetWallet[] =>
+  rows.filter(hasSetupItem).map((row) => ({
+    budgetId: row.id,
+    walletId: pickSetupWallet(budgetWallets[row.id], walletKeys, salaryWalletId),
+    amount: row.pesos,
+  }));

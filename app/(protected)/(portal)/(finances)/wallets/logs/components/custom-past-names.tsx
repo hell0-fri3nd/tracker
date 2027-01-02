@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
-import { type ExpenseDraft, type ExpenseOptions, getAutoName } from '../lib/expense-options';
+import type { ExpenseDraft, ExpenseOptions } from '../lib/expense-options';
 
 const NAME_COUNT = 3;
 
@@ -15,13 +15,10 @@ type CustomPastNamesProps = {
 };
 
 const CustomPastNames = ({ draft, options, onPick }: CustomPastNamesProps) => {
-  const autoName = getAutoName(options, draft);
   const inTarget = options.pastExpenses.filter(({ budgetId, categoryId }) =>
     draft.categoryId ? categoryId === draft.categoryId : budgetId === draft.budgetId,
   );
-  const names = [...new Set(inTarget.map(({ name }) => name))]
-    .filter((name) => name !== autoName)
-    .slice(0, NAME_COUNT);
+  const names = [...new Set(inTarget.map(({ name }) => name))].slice(0, NAME_COUNT);
   if (names.length === 0) return null;
 
   return (

@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from 'react';
 import CustomItemDialog from '@/components/custom/custom-item-dialog';
 import CustomItemProgress from '@/components/custom/custom-item-progress';
 import CustomItemRow from '@/components/custom/custom-item-row';
+import type { PickerWallet } from '@/components/custom/custom-wallet-picker';
 import type { ItemView } from '@/lib/budget-items';
 
 import CustomItemForm, { type ItemFormMode } from '../categories/components/custom-item-form';
@@ -20,6 +21,7 @@ type CustomCategoryItemProps = {
   action?: ReactNode;
   extra?: ReactNode;
   share?: BudgetShare;
+  wallets: PickerWallet[];
 };
 
 const CustomCategoryItem = ({
@@ -30,6 +32,7 @@ const CustomCategoryItem = ({
   action,
   extra,
   share,
+  wallets,
 }: CustomCategoryItemProps) => {
   const fieldId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -66,6 +69,7 @@ const CustomCategoryItem = ({
             fieldId={fieldId}
             mode={mode}
             initial={toCategoryDraft(category)}
+            wallets={wallets}
             action={saveAction}
             submitLabel="Save changes"
             share={share}
