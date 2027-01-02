@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 
 import { type ExpenseTarget, useAddExpenseStore } from '@/stores/add-expense-store';
 
-type CustomExpenseLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'onNavigate'> & {
+type CustomExpenseLinkProps = Omit<ComponentProps<typeof Link>, 'href' | 'onNavigate' | 'target'> & {
   target?: ExpenseTarget;
 };
 

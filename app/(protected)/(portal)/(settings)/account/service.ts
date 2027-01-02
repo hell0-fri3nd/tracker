@@ -20,6 +20,7 @@ import {
 } from '@/app/(protected)/(portal)/(finances)/wallets/interface';
 import { deleteWantsData } from '@/app/(protected)/(portal)/(finances)/wants/interface';
 import { deletePreference } from '@/app/(protected)/(portal)/(settings)/preferences/interface';
+import type { AuditEvent } from '@/lib/audit-context';
 import { AppError, SignedOutError } from '@/lib/errors';
 import { auth, requireUser } from '@/lib/session';
 import { db } from '@/prisma/db';
@@ -32,7 +33,7 @@ const SIGN_IN_AGAIN = 'For your safety, sign out and back in, then delete your a
 
 const SIGN_IN_AGAIN_TO_CLEAR = 'For your safety, sign out and back in, then clear your data.';
 
-type FinanceAuditEntry = { action: string; description: string };
+type FinanceAuditEntry = Pick<AuditEvent, 'action' | 'description'>;
 
 const DELETE_ENTRY: FinanceAuditEntry = {
   action: 'account.delete',
