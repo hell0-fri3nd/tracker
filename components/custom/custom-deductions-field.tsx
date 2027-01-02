@@ -20,11 +20,8 @@ type CustomDeductionsFieldProps = {
 const SUGGESTED_NAMES: readonly string[] = SUGGESTED_DEDUCTIONS;
 
 const CustomDeductionsField = ({ id, deductions, errors, onChange }: CustomDeductionsFieldProps) => {
-  const [openedKeys, setOpenedKeys] = useState<string[]>([]);
   const [customKeys, setCustomKeys] = useState<string[]>([]);
-  const rows = deductions.flatMap((row, position) =>
-    row.amount !== '' || openedKeys.includes(row.key) ? [{ row, position }] : [],
-  );
+  const rows = deductions.map((row, position) => ({ row, position }));
   const shownNames = new Set(rows.map(({ row }) => row.name.trim().toLowerCase()));
   const chips = SUGGESTED_DEDUCTIONS.filter((name) => !shownNames.has(name.toLowerCase()));
 
@@ -33,27 +30,14 @@ const CustomDeductionsField = ({ id, deductions, errors, onChange }: CustomDeduc
     requestAnimationFrame(() => document.getElementById(target)?.focus());
   };
 
-  const open = (key: string) => setOpenedKeys((keys) => [...keys, key]);
-
   const handleSuggest = (name: string) => {
-    const hiddenPosition = deductions.findIndex(
-      (row) => row.name === name && row.amount === '' && !openedKeys.includes(row.key),
-    );
-    const hidden = deductions[hiddenPosition];
-    if (hidden) {
-      open(hidden.key);
-      focusField(hiddenPosition, 'amount');
-      return;
-    }
     const key = createId();
-    open(key);
     onChange([...deductions, { key, name, amount: '' }]);
     focusField(deductions.length, 'amount');
   };
 
   const handleAddOwn = () => {
     const key = createId();
-    open(key);
     setCustomKeys((keys) => [...keys, key]);
     onChange([...deductions, { key, name: '', amount: '' }]);
     focusField(deductions.length, 'name');

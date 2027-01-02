@@ -11,6 +11,12 @@ const MAX_DEDUCTIONS = 20;
 
 const toNameKey = (name: string): string => name.trim().toLowerCase();
 
+// An empty amount or ₱0 means the row was left unfilled: it is skipped, not saved.
+const isUnfilled = (amount: string): boolean => {
+  const trimmed = amount.trim();
+  return trimmed === '' || Number(trimmed.replaceAll(',', '')) === 0;
+};
+
 export const sumDeductions = (deductions: { amount: string }[]): string =>
   addMoney(...deductions.map(({ amount }) => amount));
 
@@ -19,8 +25,7 @@ export const deductionListSchema = z
   .max(MAX_DEDUCTIONS, `Use ${MAX_DEDUCTIONS} deductions or fewer`)
   .transform((rows, ctx) =>
     rows.flatMap(({ name, amount }, index) => {
-      if (amount.trim() === '' && name.trim() === '') return [];
-      if (amount.trim() === '') return [];
+      if (isUnfilled(amount)) return [];
       const parsedName = nameSchema.safeParse(name);
       if (!parsedName.success) {
         ctx.addIssue({ code: 'custom', path: [index, 'name'], message: 'Name this deduction' });
@@ -28,7 +33,7 @@ export const deductionListSchema = z
       }
       const isRepeated = rows
         .slice(0, index)
-        .some((row) => row.amount.trim() !== '' && toNameKey(row.name) === toNameKey(name));
+        .some((row) => !isUnfilled(row.amount) && toNameKey(row.name) === toNameKey(name));
       if (isRepeated) {
         ctx.addIssue({
           code: 'custom',
@@ -44,10 +49,6 @@ export const deductionListSchema = z
           path: [index, 'amount'],
           message: parsedAmount.error.issues[0]?.message ?? 'Enter an amount above ₱0',
         });
-        return [];
-      }
-      if (Number(parsedAmount.data) === 0) {
-        ctx.addIssue({ code: 'custom', path: [index, 'amount'], message: 'Enter an amount above ₱0' });
         return [];
       }
       return [{ name: parsedName.data, amount: parsedAmount.data }];
