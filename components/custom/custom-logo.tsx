@@ -3,10 +3,15 @@ import type { SVGProps } from 'react';
 type CustomLogoProps = Omit<SVGProps<SVGSVGElement>, 'viewBox' | 'children'> & {
   size?: number;
   title?: string;
+  animated?: boolean;
 };
 
-const CustomLogo = ({ size = 32, title = 'Tracker', ...props }: CustomLogoProps) => {
+const CustomLogo = ({ size = 32, title = 'Tracker', animated = false, ...props }: CustomLogoProps) => {
   const isDecorative = title === '';
+  const lineMotion = animated ? 'animate-logo-line motion-reduce:animate-none' : '';
+  const dotMotion = animated
+    ? 'origin-center [transform-box:fill-box] animate-logo-dot motion-reduce:animate-none'
+    : '';
 
   return (
     <svg
@@ -22,12 +27,14 @@ const CustomLogo = ({ size = 32, title = 'Tracker', ...props }: CustomLogoProps)
       <path
         d="M22 68L40 50L53 60L72 32"
         fill="none"
-        className="stroke-brand-bright"
+        pathLength={100}
+        strokeDasharray={animated ? 100 : undefined}
+        className={`stroke-brand-bright ${lineMotion}`}
         strokeWidth="8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="72" cy="32" r="8" className="fill-surface-dark-foreground" />
+      <circle cx="72" cy="32" r="8" className={`fill-surface-dark-foreground ${dotMotion}`} />
     </svg>
   );
 };
