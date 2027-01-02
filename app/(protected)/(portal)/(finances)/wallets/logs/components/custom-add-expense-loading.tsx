@@ -15,7 +15,7 @@ const CustomAddExpenseLoading = () => {
   useOnBack(close);
 
   const handleClose = () => {
-    if (!isOpen) return;
+    if (!useAddExpenseStore.getState().isOpen) return;
     close();
     router.back();
   };
@@ -25,7 +25,7 @@ const CustomAddExpenseLoading = () => {
       <div
         role="status"
         aria-label="Loading"
-        className="flex flex-col gap-4 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
+        className="flex flex-col gap-5 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
       >
         <Skeleton className="h-20 rounded-xl" />
         <Skeleton className="h-12 rounded-xl" />

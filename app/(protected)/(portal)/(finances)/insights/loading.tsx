@@ -8,8 +8,7 @@ const InsightsLoading = () => (
     className="flex flex-col gap-4 motion-reduce:[&_[data-slot=skeleton]]:animate-none lg:h-[calc(100dvh-var(--spacing-header)-3rem)] lg:min-h-120"
   >
     <span className="sr-only">Loading</span>
-    <Skeleton className="h-12 w-44 rounded-lg md:hidden" />
-    <Skeleton className="h-14 rounded-xl md:hidden" />
+    <Skeleton className="h-12 w-44 rounded-lg" />
     <div className="grid grid-cols-1 gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-8">
       <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
         <div className="flex min-w-0 flex-col gap-1">
