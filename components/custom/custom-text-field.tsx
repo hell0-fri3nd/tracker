@@ -19,6 +19,7 @@ type CustomTextFieldProps = {
   inputMode?: 'text' | 'numeric' | 'decimal';
   autoComplete?: string;
   maxLength?: number;
+  hasAutoFocus?: boolean;
 };
 
 const CustomTextField = ({
@@ -35,6 +36,7 @@ const CustomTextField = ({
   inputMode,
   autoComplete = 'off',
   maxLength,
+  hasAutoFocus = false,
 }: CustomTextFieldProps) => (
   <CustomField id={id} label={label} error={error} hint={hint}>
     <Input
@@ -44,6 +46,7 @@ const CustomTextField = ({
       inputMode={inputMode}
       autoComplete={autoComplete}
       maxLength={maxLength}
+      autoFocus={hasAutoFocus}
       value={value}
       placeholder={placeholder}
       disabled={isDisabled}

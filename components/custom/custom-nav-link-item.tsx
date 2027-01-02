@@ -9,7 +9,7 @@ import { SIDE_STATE_CLASSES } from './nav-state-classes';
 import { SIDEBAR_LABEL_CLASSES } from './sidebar-label-classes';
 
 const LAYOUT_CLASSES = {
-  sidebar: 'min-h-12 gap-3 overflow-hidden rounded-lg px-3 text-base',
+  sidebar: 'h-12 gap-3 overflow-hidden rounded-lg px-3 text-base',
   rail: 'min-h-16 flex-col justify-center gap-1 rounded-lg px-1 text-xs',
   bar: 'min-h-14 flex-col justify-center gap-1 rounded-lg text-xs',
 } as const satisfies Record<NavVariant, string>;

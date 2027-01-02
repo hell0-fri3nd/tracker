@@ -41,7 +41,7 @@ const CustomNavList = ({
   };
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={variant === 'sidebar' ? 'flex flex-col gap-1' : 'flex flex-col gap-2'}>
       {SIDE_START_ITEMS.map(renderItem)}
       <li>
         {variant === 'sidebar' && !isCollapsed ? (

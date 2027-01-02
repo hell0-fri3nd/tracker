@@ -30,28 +30,28 @@ const CustomSidebar = ({
       data-collapsed={isCollapsed ? '' : undefined}
       className={cn(
         'group/sidebar sticky top-0 hidden h-dvh shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block',
-        isCollapsed ? 'w-20' : 'w-60',
+        isCollapsed ? 'w-16' : 'w-64',
       )}
     >
       <nav
         aria-label="Main"
         className="flex h-full flex-col bg-surface-dark text-surface-dark-foreground"
       >
-        <div className="flex h-header shrink-0 items-center border-b border-surface-dark-raised px-4">
+        <div className="flex h-header shrink-0 items-center border-b border-surface-dark-raised px-2">
           <Link
             href={ROUTES.home}
             aria-label="Tracker, go to Home"
-            className="flex h-12 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg text-lg font-semibold"
+            className="flex h-12 min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg px-2 text-lg font-semibold"
           >
-            <CustomLogo size={44} title="" className="shrink-0" />
+            <CustomLogo size={32} title="" className="shrink-0" />
             <span className={SIDEBAR_LABEL_CLASSES}>Tracker</span>
           </Link>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 py-5">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto p-2">
           <Tooltip disabled={!isCollapsed}>
             <TooltipTrigger
               render={
-                <CustomExpenseLink className="flex min-h-12 shrink-0 items-center gap-3 overflow-hidden rounded-lg bg-brand-bright px-3 text-base font-medium text-foreground transition-colors hover:bg-brand-bright/90 motion-reduce:transition-none" />
+                <CustomExpenseLink className="flex h-12 shrink-0 items-center gap-3 overflow-hidden rounded-lg bg-brand-bright px-3 text-base font-medium text-foreground transition-colors hover:bg-brand-bright/90 motion-reduce:transition-none" />
               }
             >
               <Plus aria-hidden="true" className="size-6 shrink-0" />

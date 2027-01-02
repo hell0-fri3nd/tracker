@@ -36,7 +36,7 @@ const CustomNavBudgets = ({ isInitiallyOpen }: CustomNavBudgetsProps) => {
     <Collapsible open={isOpen} onOpenChange={handleOpenChange}>
       <CollapsibleTrigger
         className={cn(
-          'group/budgets flex min-h-12 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-lg px-3 text-left text-base whitespace-nowrap transition-colors hover:bg-surface-dark-raised hover:text-surface-dark-foreground motion-reduce:transition-none',
+          'group/budgets flex h-12 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-lg px-3 text-left text-base whitespace-nowrap transition-colors hover:bg-surface-dark-raised hover:text-surface-dark-foreground motion-reduce:transition-none',
           isOnBudget ? 'font-semibold text-surface-dark-foreground' : 'text-surface-dark-muted',
         )}
       >
@@ -44,11 +44,11 @@ const CustomNavBudgets = ({ isInitiallyOpen }: CustomNavBudgetsProps) => {
         <span className="min-w-0 flex-1">{label}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-5 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/budgets:rotate-180 motion-reduce:transition-none"
+          className="size-6 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/budgets:rotate-180 motion-reduce:transition-none"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:ease-in data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-        <ul className="ml-6 flex flex-col gap-1 border-l border-surface-dark-raised py-1 pl-3">
+        <ul className="ml-6 flex min-w-0 flex-col gap-1 border-l border-surface-dark-raised pl-2">
           {BUDGET_ITEMS.map((item) => (
             <li key={item.href}>
               <CustomNavSubLink {...item} />
